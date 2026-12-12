@@ -17,7 +17,7 @@
       margin: 0 auto;
       min-height: 100vh;
       background: #f8fafc;
-      padding-bottom: 96px;
+      padding-bottom: 104px;
     }
     header {
       position: sticky;
@@ -58,6 +58,7 @@
       padding: 8px 12px;
       font-size: 12px;
       font-weight: 700;
+      touch-action: manipulation;
     }
     button:hover { background: #f1f5f9; }
     .btn-primary {
@@ -103,7 +104,7 @@
       padding: 16px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 12px;
     }
     .section-title {
       font-size: 13px;
@@ -118,6 +119,7 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
+      margin-bottom: 12px;
     }
     .card {
       background: #ffffff;
@@ -194,18 +196,18 @@
       position: fixed;
       right: 20px;
       bottom: 20px;
-      z-index: 20;
-      padding: 14px 20px;
+      z-index: 50;
+      padding: 14px 22px;
       border-radius: 999px;
       font-size: 15px;
-      box-shadow: 0 8px 20px rgba(79, 70, 229, 0.3);
+      box-shadow: 0 8px 20px rgba(79, 70, 229, 0.35);
     }
     .modal-backdrop {
       display: none;
       position: fixed;
       inset: 0;
-      z-index: 30;
-      background: rgba(15, 23, 42, 0.5);
+      z-index: 100;
+      background: rgba(15, 23, 42, 0.55);
       align-items: center;
       justify-content: center;
       padding: 16px;
@@ -231,17 +233,23 @@
       display: flex;
       gap: 8px;
       justify-content: flex-end;
-      margin-top: 6px;
+      margin-top: 10px;
     }
     .status-msg {
       font-size: 12px;
-      color: #334155;
+      color: #1e293b;
       background: #e2e8f0;
       padding: 8px 12px;
       border-radius: 10px;
       display: none;
+      word-break: break-all;
     }
     .status-msg.show { display: block; }
+    .err-msg {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+    }
   </style>
 </head>
 <body>
@@ -253,38 +261,38 @@
           <div class="sub">GitHub Pages用（ローカル保存なし）</div>
         </div>
         <div class="btn-group">
-          <button type="button" id="viewBtn">区分別</button>
-          <button type="button" id="importBtn">JSON読込</button>
-          <button type="button" id="exportBtn">JSON保存</button>
-          <button type="button" id="clearDoneBtn" class="btn-danger">完了削除</button>
+          <button type="button" id="viewBtn" onclick="appToggleView()">区分別</button>
+          <button type="button" id="importBtn" onclick="appTriggerImport()">JSON読込</button>
+          <button type="button" id="exportBtn" onclick="appExportJson()">JSON保存</button>
+          <button type="button" id="clearDoneBtn" class="btn-danger" onclick="appClearDone()">完了削除</button>
         </div>
       </div>
 
       <div class="controls">
-        <input type="search" id="searchInput" placeholder="品名・メモ・担当で検索..." />
+        <input type="search" id="searchInput" placeholder="品名・メモ・担当で検索..." oninput="appSearch(this.value)" />
         <div class="filter-row">
-          <button type="button" data-timing="ALL" class="active">すべて</button>
-          <button type="button" data-timing="prev">前日用意</button>
-          <button type="button" data-timing="today">当日用意</button>
+          <button type="button" id="filterALL" class="active" onclick="appSetFilter('ALL')">すべて</button>
+          <button type="button" id="filterPrev" onclick="appSetFilter('prev')">前日用意</button>
+          <button type="button" id="filterToday" onclick="appSetFilter('today')">当日用意</button>
         </div>
       </div>
     </header>
 
-    <input type="file" id="fileInput" accept=".json,application/json" style="display:none" />
+    <input type="file" id="fileInput" accept=".json,application/json" style="display:none" onchange="appImportFile(this)" />
 
     <main>
       <div id="statusMsg" class="status-msg"></div>
       <div id="listArea"></div>
     </main>
 
-    <button type="button" id="openAddBtn" class="btn-primary fab">+ 追加</button>
+    <button type="button" id="openAddBtn" class="btn-primary fab" onclick="appOpenAdd()">+ 追加</button>
   </div>
 
   <!-- 追加・編集モーダル -->
   <div id="itemModal" class="modal-backdrop">
     <div class="modal-box">
       <h2 id="modalTitle" style="margin:0;font-size:17px;">アイテムを追加</h2>
-      <form id="itemForm">
+      <form id="itemForm" onsubmit="appSubmitForm(event)">
         <input type="hidden" id="editId" />
         <div style="margin-bottom:10px;">
           <label class="field-label" for="timingSelect">タイミング</label>
@@ -306,7 +314,7 @@
           <input type="text" id="assigneeInput" placeholder="未定" />
         </div>
         <div class="modal-actions">
-          <button type="button" id="cancelModalBtn">キャンセル</button>
+          <button type="button" id="cancelModalBtn" onclick="appCloseModal()">キャンセル</button>
           <button type="submit" class="btn-primary">保存</button>
         </div>
       </form>
@@ -314,11 +322,47 @@
   </div>
 
   <script>
-    (function () {
-      var items = [
-        { id: '1', name: 'モバイルバッテリー', note: 'フル充電', assignee: 'ゆうき', timing: 'prev', completed: false },
-        { id: '2', name: 'ウェットティッシュ', note: '1個', assignee: '', timing: 'prev', completed: false },
-        { id: '3', name: '飲み物・軽食', note: '人数分', assignee: 'ママ', timing: 'today', completed: false },
-        { id: '4', name: '財布・身分証', note: '', assignee: '', timing: 'today', completed: false }
-      ];
-      var filterTiming = 'ALL';
+    window.onerror = function (msg, url, line) {
+      var el = document.getElementById('statusMsg');
+      if (el) {
+        el.textContent = 'エラー: ' + msg + ' (' + line + '行目)';
+        el.className = 'status-msg show err-msg';
+      }
+    };
+
+    var items = [
+      { id: '1', name: 'モバイルバッテリー', note: 'フル充電', assignee: 'ゆうき', timing: 'prev', completed: false },
+      { id: '2', name: 'ウェットティッシュ', note: '1個', assignee: '', timing: 'prev', completed: false },
+      { id: '3', name: '飲み物・軽食', note: '人数分', assignee: 'ママ', timing: 'today', completed: false },
+      { id: '4', name: '財布・身分証', note: '', assignee: '', timing: 'today', completed: false }
+    ];
+    var filterTiming = 'ALL';
+    var viewMode = 'section';
+    var searchText = '';
+
+    function setStatus(text, isErr) {
+      var el = document.getElementById('statusMsg');
+      if (!el) return;
+      el.textContent = text;
+      el.className = 'status-msg show' + (isErr ? ' err-msg' : '');
+      clearTimeout(setStatus._t);
+      setStatus._t = setTimeout(function () {
+        el.className = 'status-msg';
+      }, 2500);
+    }
+
+    function escapeHtml(s) {
+      return String(s || '')
+        .replace(/&/g, '&')
+        .replace(/</g, '<')
+        .replace(/>/g, '>')
+        .replace(/"/g, '"');
+    }
+
+    function renderCard(item) {
+      var assigneeLabel = (item.assignee && item.assignee.trim()) ? item.assignee.trim() : '未定';
+      var timingLabel = item.timing === 'today' ? '当日用意' : '前日用意';
+      var tagClass = item.timing === 'today' ? 'tag tag-today' : 'tag tag-prev';
+
+      return (
+        '<div class="card' + (item.completed ? ' done' :
