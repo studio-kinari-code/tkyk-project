@@ -3,96 +3,384 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Firebase 同期テスト</title>
+  <title>買い物・用意リスト</title>
   <style>
+    * { box-sizing: border-box; }
     body {
+      margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
       background: #f1f5f9;
       color: #0f172a;
-      margin: 0;
-      padding: 16px;
     }
-    .box {
-      max-width: 560px;
+    .wrap {
+      max-width: 680px;
       margin: 0 auto;
+      min-height: 100vh;
+      background: #f8fafc;
+      padding-bottom: 104px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
       background: #ffffff;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 12px 16px;
+    }
+    .top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .sub-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 4px;
+      flex-wrap: wrap;
+    }
+    .sub {
+      font-size: 11px;
+      color: #64748b;
+    }
+    .sync-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
       border: 1px solid #cbd5e1;
-      border-radius: 12px;
+      background: #f1f5f9;
+      color: #334155;
+      cursor: pointer;
+    }
+    .sync-badge.live {
+      background: #dcfce7;
+      border-color: #86efac;
+      color: #166534;
+    }
+    .sync-badge.err {
+      background: #fee2e2;
+      border-color: #fca5a5;
+      color: #991b1b;
+    }
+    .btn-group {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    button {
+      cursor: pointer;
+      font: inherit;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #1e293b;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      touch-action: manipulation;
+    }
+    button:hover { background: #f1f5f9; }
+    .btn-primary {
+      background: #4f46e5;
+      border-color: #4f46e5;
+      color: #ffffff;
+    }
+    .btn-primary:hover { background: #4338ca; }
+    .btn-danger {
+      background: #fff1f2;
+      border-color: #fecdd3;
+      color: #be123c;
+    }
+    .controls {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .search-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .filter-row {
+      display: flex;
+      gap: 6px;
+    }
+    .filter-row button {
+      flex: 1;
+      padding: 8px 6px;
+    }
+    .filter-row button.active {
+      background: #0f172a;
+      border-color: #0f172a;
+      color: #ffffff;
+    }
+    input[type="text"], input[type="search"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font: inherit;
+      font-size: 14px;
+      background: #ffffff;
+    }
+    main {
       padding: 16px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 12px;
     }
-    h1 { font-size: 16px; margin: 0; }
-    label { font-size: 12px; font-weight: bold; display: block; margin-bottom: 4px; }
-    input {
-      width: 100%;
-      box-sizing: border-box;
-      padding: 10px;
-      border: 1px solid #94a3b8;
-      border-radius: 8px;
-      font-size: 14px;
+    .section-title {
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 12px;
+      border-radius: 10px;
+      margin-bottom: 8px;
     }
-    button {
-      padding: 12px 16px;
-      font-size: 14px;
-      font-weight: bold;
-      border: none;
-      border-radius: 8px;
-      background: #4f46e5;
-      color: #ffffff;
-      cursor: pointer;
-    }
-    button.sub {
-      background: #334155;
-    }
-    .log {
-      background: #0f172a;
-      color: #e2e8f0;
-      padding: 10px;
-      border-radius: 8px;
-      font-size: 12px;
-      white-space: pre-wrap;
-      word-break: break-all;
-      min-height: 70px;
-    }
-    .item {
-      border: 1px solid #e2e8f0;
-      border-radius: 8px;
-      padding: 10px;
+    .prev-title { background: #eef2ff; color: #3730a3; }
+    .today-title { background: #fffbeb; color: #92400e; }
+    .card-list {
       display: flex;
-      justify-content: space-between;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .card.done {
+      opacity: 0.65;
+      background: #f8fafc;
+    }
+    .line1 {
+      display: flex;
       align-items: center;
       gap: 8px;
+      min-width: 0;
+    }
+    .line1 input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+    .item-name {
+      font-weight: 700;
+      font-size: 15px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .card.done .item-name {
+      text-decoration: line-through;
+      color: #64748b;
+    }
+    .item-note {
+      font-size: 12px;
+      color: #475569;
+      background: #f1f5f9;
+      padding: 2px 8px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+    .line2 {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #475569;
+    }
+    .tag {
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .tag-prev { background: #eef2ff; color: #4338ca; }
+    .tag-today { background: #fef3c7; color: #b45309; }
+    .line3 {
+      display: flex;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .fab {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 50;
+      padding: 14px 22px;
+      border-radius: 999px;
+      font-size: 15px;
+      box-shadow: 0 8px 20px rgba(79, 70, 229, 0.35);
+    }
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(15, 23, 42, 0.55);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      width: 100%;
+      max-width: 420px;
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      margin-top: 10px;
+    }
+    .status-msg {
+      font-size: 12px;
+      color: #1e293b;
+      background: #e2e8f0;
+      padding: 8px 12px;
+      border-radius: 10px;
+      display: none;
+      word-break: break-all;
+    }
+    .status-msg.show { display: block; }
+    .err-msg {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
     }
   </style>
 </head>
 <body>
-  <div class="box">
-    <h1>Firebase 同期テスト</h1>
+  <div class="wrap">
+    <header>
+      <div class="top-row">
+        <div>
+          <h1>買い物・用意リスト</h1>
+          <div class="sub-row">
+            <span class="sub">前日用意・当日用意・担当</span>
+            <button type="button" id="syncBadgeBtn" class="sync-badge" onclick="appOpenSyncModal()">未接続（同期設定）</button>
+          </div>
+        </div>
+        <div class="btn-group">
+          <button type="button" id="viewBtn" onclick="appToggleView()">区分別</button>
+          <button type="button" id="clearDoneBtn" class="btn-danger" onclick="appClearDone()">完了削除</button>
+        </div>
+      </div>
 
-    <div>
-      <label for="apiKey">apiKey</label>
-      <input id="apiKey" type="text" placeholder="AIzaSy..." />
-    </div>
-    <div>
-      <label for="projectId">projectId</label>
-      <input id="projectId" type="text" placeholder="tkyk-project" />
-    </div>
-    <div>
-      <label for="roomId">共有リストID</label>
-      <input id="roomId" type="text" value="test-list-1" />
-    </div>
+      <div class="controls">
+        <div class="search-row">
+          <input type="search" id="searchInput" placeholder="品名・メモ・担当で検索..." oninput="appSearch(this.value)" />
+          <button type="button" id="doneToggleBtn" onclick="appToggleShowDone()" style="white-space:nowrap;">完了表示中</button>
+        </div>
+        <div class="filter-row">
+          <button type="button" id="filterALL" class="active" onclick="appSetFilter('ALL')">すべて</button>
+          <button type="button" id="filterPrev" onclick="appSetFilter('prev')">前日用意</button>
+          <button type="button" id="filterToday" onclick="appSetFilter('today')">当日用意</button>
+        </div>
+      </div>
+    </header>
 
-    <button id="connectBtn" type="button">1. 接続して同期開始</button>
+    <main>
+      <div id="statusMsg" class="status-msg"></div>
+      <div id="listArea"></div>
+    </main>
 
-    <div style="display:flex;gap:8px;">
-      <input id="newItemInput" type="text" placeholder="追加する品名（例：お茶）" />
-      <button id="addBtn" class="sub" type="button" style="white-space:nowrap;">2. 追加</button>
+    <button type="button" id="openAddBtn" class="btn-primary fab" onclick="appOpenAdd()">+ 追加</button>
+  </div>
+
+  <!-- アイテム追加・編集モーダル -->
+  <div id="itemModal" class="modal-backdrop">
+    <div class="modal-box">
+      <h2 id="modalTitle" style="margin:0;font-size:17px;">アイテムを追加</h2>
+      <form id="itemForm" onsubmit="appSubmitForm(event)">
+        <input type="hidden" id="editId" />
+        <div style="margin-bottom:10px;">
+          <label class="field-label" for="timingSelect">タイミング</label>
+          <select id="timingSelect">
+            <option value="prev">前日用意</option>
+            <option value="today">当日用意</option>
+          </select>
+        </div>
+        <div style="margin-bottom:10px;">
+          <label class="field-label" for="nameInput">品名・やること</label>
+          <input type="text" id="nameInput" required placeholder="例：飲み物、充電器" />
+        </div>
+        <div style="margin-bottom:10px;">
+          <label class="field-label" for="noteInput">数量・メモ（任意）</label>
+          <input type="text" id="noteInput" placeholder="例：2本" />
+        </div>
+        <div style="margin-bottom:10px;">
+          <label class="field-label" for="assigneeInput">担当（空欄なら「未定」）</label>
+          <input type="text" id="assigneeInput" placeholder="未定" />
+        </div>
+        <div class="modal-actions">
+          <button type="button" onclick="appCloseItemModal()">キャンセル</button>
+          <button type="submit" class="btn-primary">保存</button>
+        </div>
+      </form>
     </div>
+  </div>
 
-    <div id="itemsArea"></div>
-    <div id="logArea" class="log">待機中...</div>
+  <!-- Firebase リアルタイム同期モーダル -->
+  <div id="syncModal" class="modal-backdrop">
+    <div class="modal-box">
+      <h2 style="margin:0;font-size:17px;">リアルタイム同期の設定</h2>
+      <p class="sub" style="margin:0;line-height:1.5;">
+        同じ <strong>apiKey</strong>・<strong>projectId</strong>・<strong>共有リストID</strong> を入力すると、複数の端末でリアルタイムに共有されます。
+      </p>
+      <div>
+        <label class="field-label" for="fbApiKeyInput">apiKey</label>
+        <input type="text" id="fbApiKeyInput" placeholder="AIzaSy..." />
+      </div>
+      <div>
+        <label class="field-label" for="fbProjectIdInput">projectId</label>
+        <input type="text" id="fbProjectIdInput" placeholder="tkyk-project" />
+      </div>
+      <div>
+        <label class="field-label" for="fbRoomIdInput">共有リストID</label>
+        <input type="text" id="fbRoomIdInput" value="test-list-1" />
+      </div>
+      <div class="modal-actions">
+        <button type="button" onclick="appCloseSyncModal()">閉じる</button>
+        <button type="button" class="btn-primary" onclick="appStartSync()">同期を開始</button>
+      </div>
+    </div>
   </div>
 
   <script type="module">
@@ -100,109 +388,348 @@
     import {
       getFirestore,
       collection,
-      addDoc,
-      deleteDoc,
       doc,
+      setDoc,
+      deleteDoc,
       onSnapshot
     } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
-    var logEl = document.getElementById('logArea');
-    var itemsEl = document.getElementById('itemsArea');
-    var db = null;
-    var unsub = null;
-    var currentRoom = 'test-list-1';
+    var items = [];
+    var filterTiming = 'ALL';
+    var viewMode = 'section';
+    var searchText = '';
+    var showCompleted = true;
 
-    function writeLog(text) {
-      logEl.textContent = text + '\n' + logEl.textContent;
+    var fbDb = null;
+    var fbUnsub = null;
+    var activeRoomId = 'test-list-1';
+    var isSyncConnected = false;
+
+    function setStatus(text, isErr) {
+      var el = document.getElementById('statusMsg');
+      if (!el) return;
+      el.textContent = text;
+      el.className = 'status-msg show' + (isErr ? ' err-msg' : '');
+      clearTimeout(setStatus._t);
+      setStatus._t = setTimeout(function () {
+        el.className = 'status-msg';
+      }, 2600);
     }
 
-    function renderItems(list) {
-      if (!list.length) {
-        itemsEl.innerHTML = '<div style="font-size:13px;color:#64748b;">アイテムなし</div>';
+    function updateSyncBadge(mode, label) {
+      var btn = document.getElementById('syncBadgeBtn');
+      if (!btn) return;
+      btn.textContent = label;
+      btn.className = 'sync-badge' + (mode === 'live' ? ' live' : (mode === 'err' ? ' err' : ''));
+    }
+
+    function escapeHtml(s) {
+      return String(s || '')
+        .replace(/&/g, '&')
+        .replace(/</g, '<')
+        .replace(/>/g, '>')
+        .replace(/"/g, '"');
+    }
+
+    function renderCard(item) {
+      var assigneeLabel = (item.assignee && item.assignee.trim()) ? item.assignee.trim() : '未定';
+      var timingLabel = item.timing === 'today' ? '当日用意' : '前日用意';
+      var tagClass = item.timing === 'today' ? 'tag tag-today' : 'tag tag-prev';
+
+      return (
+        '<div class="card' + (item.completed ? ' done' : '') + '">' +
+          '<div class="line1">' +
+            '<input type="checkbox" onchange="appToggleCheck(\'' + escapeHtml(item.id) + '\')"' + (item.completed ? ' checked' : '') + ' />' +
+            '<span class="item-name">' + escapeHtml(item.name) + '</span>' +
+            (item.note ? '<span class="item-note">' + escapeHtml(item.note) + '</span>' : '') +
+          '</div>' +
+          '<div class="line2">' +
+            '<span>担当: ' + escapeHtml(assigneeLabel) + '</span>' +
+            '<span class="' + tagClass + '">' + timingLabel + '</span>' +
+          '</div>' +
+          '<div class="line3">' +
+            '<button type="button" class="icon-btn" onclick="appOpenEdit(\'' + escapeHtml(item.id) + '\')" title="編集" aria-label="編集">' +
+              '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>' +
+            '</button>' +
+            '<button type="button" class="icon-btn btn-danger" onclick="appDeleteItem(\'' + escapeHtml(item.id) + '\')" title="削除" aria-label="削除">' +
+              '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>' +
+            '</button>' +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    function render() {
+      var q = searchText.trim().toLowerCase();
+      var filtered = items.filter(function (it) {
+        if (filterTiming !== 'ALL' && it.timing !== filterTiming) return false;
+        if (!showCompleted && it.completed) return false;
+        if (!q) return true;
+        var a = (it.assignee && it.assignee.trim()) ? it.assignee.trim() : '未定';
+        return (
+          it.name.toLowerCase().indexOf(q) !== -1 ||
+          (it.note || '').toLowerCase().indexOf(q) !== -1 ||
+          a.toLowerCase().indexOf(q) !== -1
+        );
+      });
+
+      var area = document.getElementById('listArea');
+      if (!area) return;
+
+      if (filtered.length === 0) {
+        area.innerHTML =
+          '<div class="card">' +
+            '<div class="line2">アイテムがありません。右下の「+ 追加」から追加してください。</div>' +
+          '</div>';
         return;
       }
-      itemsEl.innerHTML = list.map(function (it) {
-        return (
-          '<div class="item">' +
-            '<span>' + it.name + '</span>' +
-            '<button type="button" data-del="' + it.id + '" style="background:#dc2626;padding:6px 10px;font-size:12px;">削除</button>' +
-          '</div>'
-        );
-      }).join('');
 
-      itemsEl.querySelectorAll('[data-del]').forEach(function (btn) {
-        btn.addEventListener('click', async function () {
-          if (!db) return;
-          try {
-            await deleteDoc(doc(db, 'rooms', currentRoom, 'items', btn.getAttribute('data-del')));
-            writeLog('削除完了');
-          } catch (err) {
-            writeLog('削除エラー: ' + err.message);
-          }
-        });
-      });
+      if (viewMode === 'flat') {
+        area.innerHTML = '<div class="card-list">' + filtered.map(renderCard).join('') + '</div>';
+      } else {
+        var prevItems = filtered.filter(function (i) { return i.timing === 'prev'; });
+        var todayItems = filtered.filter(function (i) { return i.timing === 'today'; });
+        var html = '';
+        if (filterTiming === 'ALL' || filterTiming === 'prev') {
+          html += '<div><div class="section-title prev-title">前日用意 (' + prevItems.length + '件)</div><div class="card-list">' +
+            (prevItems.length ? prevItems.map(renderCard).join('') : '<div class="card"><div class="line2">アイテムなし</div></div>') +
+            '</div></div>';
+        }
+        if (filterTiming === 'ALL' || filterTiming === 'today') {
+          html += '<div><div class="section-title today-title">当日用意 (' + todayItems.length + '件)</div><div class="card-list">' +
+            (todayItems.length ? todayItems.map(renderCard).join('') : '<div class="card"><div class="line2">アイテムなし</div></div>') +
+            '</div></div>';
+        }
+        area.innerHTML = html;
+      }
     }
 
-    document.getElementById('connectBtn').addEventListener('click', function () {
-      writeLog('接続ボタンが押されました...');
-      var apiKey = document.getElementById('apiKey').value.trim();
-      var projectId = document.getElementById('projectId').value.trim();
-      currentRoom = (document.getElementById('roomId').value.trim() || 'test-list-1');
+    async function saveItemRemote(item) {
+      if (!fbDb || !isSyncConnected) return;
+      try {
+        await setDoc(doc(dbOrRef(), item.id), {
+          id: item.id,
+          name: item.name,
+          note: item.note || '',
+          assignee: item.assignee || '',
+          timing: item.timing === 'today' ? 'today' : 'prev',
+          completed: Boolean(item.completed),
+          createdAt: item.createdAt || Date.now()
+        });
+      } catch (err) {
+        setStatus('同期保存エラー: ' + err.message, true);
+      }
+    }
+
+    function dbOrRef() {
+      return collection(fbDb, 'rooms', activeRoomId, 'items');
+    }
+
+    async function deleteItemRemote(id) {
+      if (!fbDb || !isSyncConnected) return;
+      try {
+        await deleteDoc(doc(dbOrRef(), id));
+      } catch (err) {
+        setStatus('同期削除エラー: ' + err.message, true);
+      }
+    }
+
+    window.appOpenSyncModal = function () {
+      document.getElementById('syncModal').className = 'modal-backdrop open';
+    };
+
+    window.appCloseSyncModal = function () {
+      document.getElementById('syncModal').className = 'modal-backdrop';
+    };
+
+    window.appStartSync = function () {
+      var apiKey = document.getElementById('fbApiKeyInput').value.trim();
+      var projectId = document.getElementById('fbProjectIdInput').value.trim();
+      var roomVal = document.getElementById('fbRoomIdInput').value.trim();
+      activeRoomId = roomVal || 'test-list-1';
 
       if (!apiKey || !projectId) {
-        writeLog('エラー: apiKey と projectId を入力してください');
+        setStatus('apiKey と projectId を入力してください', true);
         return;
       }
 
       try {
-        var app = initializeApp({ apiKey: apiKey, projectId: projectId }, 'app_' + Date.now());
-        db = getFirestore(app);
-        if (unsub) unsub();
+        var app = initializeApp({ apiKey: apiKey, projectId: projectId }, 'prod_' + Date.now());
+        fbDb = getFirestore(app);
+        if (fbUnsub) {
+          fbUnsub();
+          fbUnsub = null;
+        }
 
-        var colRef = collection(db, 'rooms', currentRoom, 'items');
-        unsub = onSnapshot(
-          colRef,
+        updateSyncBadge('normal', '接続中...');
+        fbUnsub = onSnapshot(
+          dbOrRef(),
           function (snap) {
-            var arr = [];
+            var nextList = [];
             snap.forEach(function (d) {
               var data = d.data() || {};
-              arr.push({ id: d.id, name: String(data.name || '') });
+              var n = String(data.name || '').trim();
+              if (!n) return;
+              nextList.push({
+                id: String(data.id || d.id),
+                name: n,
+                note: String(data.note || '').trim(),
+                assignee: String(data.assignee || '').trim(),
+                timing: data.timing === 'today' ? 'today' : 'prev',
+                completed: Boolean(data.completed),
+                createdAt: typeof data.createdAt === 'number' ? data.createdAt : 0
+              });
             });
-            renderItems(arr);
-            writeLog('同期受信 (' + arr.length + '件)');
+            nextList.sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+            items = nextList;
+            isSyncConnected = true;
+            updateSyncBadge('live', '同期中 (' + activeRoomId + ')');
+            render();
           },
           function (err) {
-            writeLog('Firestore受信エラー: ' + err.code + ' / ' + err.message);
+            isSyncConnected = false;
+            updateSyncBadge('err', '同期エラー');
+            setStatus('Firestoreエラー: ' + err.message, true);
           }
         );
-        writeLog('リスナー登録完了 (ID: ' + currentRoom + ')');
-      } catch (err) {
-        writeLog('初期化エラー: ' + err.message);
-      }
-    });
 
-    document.getElementById('addBtn').addEventListener('click', async function () {
-      var inp = document.getElementById('newItemInput');
-      var val = inp.value.trim();
-      if (!val) {
-        writeLog('品名を入力してください');
-        return;
-      }
-      if (!db) {
-        writeLog('先に「1. 接続して同期開始」を押してください');
-        return;
-      }
-      try {
-        await addDoc(collection(db, 'rooms', currentRoom, 'items'), {
-          name: val,
-          createdAt: Date.now()
-        });
-        inp.value = '';
-        writeLog('追加完了: ' + val);
+        window.appCloseSyncModal();
+        setStatus('リアルタイム同期を開始しました（ID: ' + activeRoomId + '）');
       } catch (err) {
-        writeLog('追加エラー: ' + err.code + ' / ' + err.message);
+        isSyncConnected = false;
+        updateSyncBadge('err', '接続失敗');
+        setStatus('初期化エラー: ' + err.message, true);
       }
-    });
+    };
+
+    window.appOpenAdd = function () {
+      var modal = document.getElementById('itemModal');
+      document.getElementById('modalTitle').textContent = 'アイテムを追加';
+      document.getElementById('editId').value = '';
+      document.getElementById('timingSelect').value = (filterTiming === 'today') ? 'today' : 'prev';
+      document.getElementById('nameInput').value = '';
+      document.getElementById('noteInput').value = '';
+      document.getElementById('assigneeInput').value = '';
+      modal.className = 'modal-backdrop open';
+      setTimeout(function () {
+        var inp = document.getElementById('nameInput');
+        if (inp) inp.focus();
+      }, 30);
+    };
+
+    window.appOpenEdit = function (id) {
+      var found = null;
+      for (var i = 0; i < items.length; i++) {
+        if (items[i].id === id) { found = items[i]; break; }
+      }
+      if (!found) return;
+      var modal = document.getElementById('itemModal');
+      document.getElementById('modalTitle').textContent = 'アイテムを編集';
+      document.getElementById('editId').value = found.id;
+      document.getElementById('timingSelect').value = found.timing;
+      document.getElementById('nameInput').value = found.name;
+      document.getElementById('noteInput').value = found.note || '';
+      document.getElementById('assigneeInput').value = found.assignee || '';
+      modal.className = 'modal-backdrop open';
+    };
+
+    window.appCloseItemModal = function () {
+      document.getElementById('itemModal').className = 'modal-backdrop';
+    };
+
+    window.appSubmitForm = async function (e) {
+      if (e && e.preventDefault) e.preventDefault();
+      var nameVal = document.getElementById('nameInput').value.trim();
+      if (!nameVal) return;
+      var editId = document.getElementById('editId').value;
+      var timingVal = document.getElementById('timingSelect').value;
+      var noteVal = document.getElementById('noteInput').value.trim();
+      var assigneeVal = document.getElementById('assigneeInput').value.trim();
+
+      if (editId) {
+        for (var i = 0; i < items.length; i++) {
+          if (items[i].id === editId) {
+            items[i].name = nameVal;
+            items[i].timing = timingVal;
+            items[i].note = noteVal;
+            items[i].assignee = assigneeVal;
+            await saveItemRemote(items[i]);
+            break;
+          }
+        }
+        setStatus('更新しました');
+      } else {
+        var newItem = {
+          id: 'item_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          name: nameVal,
+          note: noteVal,
+          assignee: assigneeVal,
+          timing: timingVal,
+          completed: false,
+          createdAt: Date.now()
+        };
+        items.unshift(newItem);
+        await saveItemRemote(newItem);
+        setStatus('追加しました');
+      }
+      window.appCloseItemModal();
+      render();
+    };
+
+    window.appToggleCheck = async function (id) {
+      for (var i = 0; i < items.length; i++) {
+        if (items[i].id === id) {
+          items[i].completed = !items[i].completed;
+          await saveItemRemote(items[i]);
+          break;
+        }
+      }
+      render();
+    };
+
+    window.appDeleteItem = async function (id) {
+      items = items.filter(function (it) { return it.id !== id; });
+      await deleteItemRemote(id);
+      setStatus('削除しました');
+      render();
+    };
+
+    window.appClearDone = async function () {
+      var doneItems = items.filter(function (it) { return it.completed; });
+      items = items.filter(function (it) { return !it.completed; });
+      for (var i = 0; i < doneItems.length; i++) {
+        await deleteItemRemote(doneItems[i].id);
+      }
+      setStatus('完了済みを削除しました');
+      render();
+    };
+
+    window.appSetFilter = function (val) {
+      filterTiming = val;
+      document.getElementById('filterALL').className = (val === 'ALL') ? 'active' : '';
+      document.getElementById('filterPrev').className = (val === 'prev') ? 'active' : '';
+      document.getElementById('filterToday').className = (val === 'today') ? 'active' : '';
+      render();
+    };
+
+    window.appToggleView = function () {
+      viewMode = (viewMode === 'section') ? 'flat' : 'section';
+      document.getElementById('viewBtn').textContent = (viewMode === 'section') ? '区分別' : '一覧';
+      render();
+    };
+
+    window.appToggleShowDone = function () {
+      showCompleted = !showCompleted;
+      document.getElementById('doneToggleBtn').textContent = showCompleted ? '完了表示中' : '完了非表示';
+      render();
+    };
+
+    window.appSearch = function (val) {
+      searchText = val || '';
+      render();
+    };
+
+    render();
   </script>
 </body>
 </html>
