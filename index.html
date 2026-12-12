@@ -294,7 +294,7 @@
           <h1>買い物・用意リスト</h1>
           <div class="sub-row">
             <span class="sub">前日用意・当日用意・担当</span>
-            <button type="button" id="syncBadgeBtn" class="sync-badge" onclick="appOpenSyncModal()">未接続（同期設定）</button>
+            <button type="button" id="syncBadgeBtn" class="sync-badge" onclick="appOpenSyncModal()">接続中...</button>
           </div>
         </div>
         <div class="btn-group">
@@ -357,28 +357,20 @@
     </div>
   </div>
 
-  <!-- Firebase リアルタイム同期モーダル -->
+  <!-- 共有リストIDの変更モーダル -->
   <div id="syncModal" class="modal-backdrop">
     <div class="modal-box">
-      <h2 style="margin:0;font-size:17px;">リアルタイム同期の設定</h2>
+      <h2 style="margin:0;font-size:17px;">共有リストの切り替え</h2>
       <p class="sub" style="margin:0;line-height:1.5;">
-        同じ <strong>apiKey</strong>・<strong>projectId</strong>・<strong>共有リストID</strong> を入力すると、複数の端末でリアルタイムに共有されます。
+        別のイベントやグループでリストを分けたいときは、共有リストIDを変更してください。
       </p>
       <div>
-        <label class="field-label" for="fbApiKeyInput">apiKey</label>
-        <input type="text" id="fbApiKeyInput" placeholder="AIzaSy..." />
-      </div>
-      <div>
-        <label class="field-label" for="fbProjectIdInput">projectId</label>
-        <input type="text" id="fbProjectIdInput" placeholder="tkyk-project" />
-      </div>
-      <div>
         <label class="field-label" for="fbRoomIdInput">共有リストID</label>
-        <input type="text" id="fbRoomIdInput" value="test-list-1" />
+        <input type="text" id="fbRoomIdInput" />
       </div>
       <div class="modal-actions">
         <button type="button" onclick="appCloseSyncModal()">閉じる</button>
-        <button type="button" class="btn-primary" onclick="appStartSync()">同期を開始</button>
+        <button type="button" class="btn-primary" onclick="appApplyRoomId()">このIDで接続</button>
       </div>
     </div>
   </div>
@@ -394,6 +386,13 @@
       onSnapshot
     } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
+    // ここにFirebaseの接続情報を固定設定します（みんなにURLを渡すだけで自動同期されます）
+    var FIREBASE_CONFIG = {
+      apiKey: 'AIzaSyAp6HMCbWZvAxgXllfpD4SrA9gvPWLV1Mo',
+      projectId: 'tkyk-project',
+      defaultRoomId: 'test-list-1'
+    };
+
     var items = [];
     var filterTiming = 'ALL';
     var viewMode = 'section';
@@ -402,7 +401,7 @@
 
     var fbDb = null;
     var fbUnsub = null;
-    var activeRoomId = 'test-list-1';
+    var activeRoomId = FIREBASE_CONFIG.defaultRoomId || 'test-list-1';
     var isSyncConnected = false;
 
     function setStatus(text, isErr) {
@@ -425,10 +424,10 @@
 
     function escapeHtml(s) {
       return String(s || '')
-        .replace(/&/g, '&')
-        .replace(/</g, '<')
-        .replace(/>/g, '>')
-        .replace(/"/g, '"');
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
     }
 
     function renderCard(item) {
@@ -504,6 +503,10 @@
       }
     }
 
+    function dbOrRef() {
+      return collection(fbDb, 'rooms', activeRoomId, 'items');
+    }
+
     async function saveItemRemote(item) {
       if (!fbDb || !isSyncConnected) return;
       try {
@@ -521,10 +524,6 @@
       }
     }
 
-    function dbOrRef() {
-      return collection(fbDb, 'rooms', activeRoomId, 'items');
-    }
-
     async function deleteItemRemote(id) {
       if (!fbDb || !isSyncConnected) return;
       try {
@@ -534,27 +533,25 @@
       }
     }
 
-    window.appOpenSyncModal = function () {
-      document.getElementById('syncModal').className = 'modal-backdrop open';
-    };
+    function connectToRoom(roomId) {
+      activeRoomId = (roomId || '').trim() || 'test-list-1';
 
-    window.appCloseSyncModal = function () {
-      document.getElementById('syncModal').className = 'modal-backdrop';
-    };
-
-    window.appStartSync = function () {
-      var apiKey = document.getElementById('fbApiKeyInput').value.trim();
-      var projectId = document.getElementById('fbProjectIdInput').value.trim();
-      var roomVal = document.getElementById('fbRoomIdInput').value.trim();
-      activeRoomId = roomVal || 'test-list-1';
-
-      if (!apiKey || !projectId) {
-        setStatus('apiKey と projectId を入力してください', true);
+      if (
+        !FIREBASE_CONFIG.apiKey ||
+        !FIREBASE_CONFIG.projectId ||
+        FIREBASE_CONFIG.apiKey.indexOf('ここにあなたの') === 0 ||
+        FIREBASE_CONFIG.projectId.indexOf('ここにあなたの') === 0
+      ) {
+        updateSyncBadge('err', '設定未入力');
+        setStatus('コード内の FIREBASE_CONFIG に apiKey と projectId を入力してください', true);
         return;
       }
 
       try {
-        var app = initializeApp({ apiKey: apiKey, projectId: projectId }, 'prod_' + Date.now());
+        var app = initializeApp(
+          { apiKey: FIREBASE_CONFIG.apiKey, projectId: FIREBASE_CONFIG.projectId },
+          'shared_app_' + activeRoomId
+        );
         fbDb = getFirestore(app);
         if (fbUnsub) {
           fbUnsub();
@@ -592,14 +589,27 @@
             setStatus('Firestoreエラー: ' + err.message, true);
           }
         );
-
-        window.appCloseSyncModal();
-        setStatus('リアルタイム同期を開始しました（ID: ' + activeRoomId + '）');
       } catch (err) {
         isSyncConnected = false;
         updateSyncBadge('err', '接続失敗');
         setStatus('初期化エラー: ' + err.message, true);
       }
+    }
+
+    window.appOpenSyncModal = function () {
+      document.getElementById('fbRoomIdInput').value = activeRoomId;
+      document.getElementById('syncModal').className = 'modal-backdrop open';
+    };
+
+    window.appCloseSyncModal = function () {
+      document.getElementById('syncModal').className = 'modal-backdrop';
+    };
+
+    window.appApplyRoomId = function () {
+      var nextRoom = document.getElementById('fbRoomIdInput').value.trim() || 'test-list-1';
+      window.appCloseSyncModal();
+      connectToRoom(nextRoom);
+      setStatus('共有リストID「' + activeRoomId + '」に接続しました');
     };
 
     window.appOpenAdd = function () {
@@ -730,6 +740,7 @@
     };
 
     render();
+    connectToRoom(activeRoomId);
   </script>
 </body>
 </html>
