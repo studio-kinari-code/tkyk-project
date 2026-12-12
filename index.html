@@ -76,26 +76,51 @@
           </div>
           <div class="min-w-0">
             <h1 class="text-base font-bold text-slate-800 truncate">買い物・用意リスト</h1>
-            <div class="flex items-center gap-1.5 min-w-0 mt-0.5">
-              <p class="text-[11px] text-slate-500 truncate">前日用意・当日用意・担当者で管理</p>
-              <button
-                id="syncStatusBadgeBtn"
-                type="button"
-                class="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border transition bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200/70"
-                title="リアルタイム同期の状態と設定を確認"
-              >
-                <span id="syncStatusDot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
-                <span id="syncStatusText">ローカル待機中</span>
-              </button>
-            </div>
+            <p class="text-[11px] text-slate-500 truncate">GitHub JSON 連携（ローカル保存なし）</p>
           </div>
         </div>
 
         <div class="flex items-center gap-1.5 shrink-0">
           <button
+            id="reloadGithubJsonBtn"
+            type="button"
+            class="min-h-[40px] px-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-95 text-slate-700 text-xs font-bold transition flex items-center gap-1"
+            title="GitHub上の shopping-list-data.json を再読み込み"
+          >
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span>再読込</span>
+          </button>
+
+          <button
+            id="importJsonBtn"
+            type="button"
+            class="min-h-[40px] px-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-95 text-slate-700 text-xs font-bold transition flex items-center gap-1"
+            title="JSONファイルを読み込む"
+          >
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>JSON読込</span>
+          </button>
+
+          <button
+            id="exportJsonBtn"
+            type="button"
+            class="min-h-[40px] px-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-95 text-slate-700 text-xs font-bold transition flex items-center gap-1"
+            title="現在のリストをJSONファイルとして保存"
+          >
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            <span>JSON保存</span>
+          </button>
+
+          <button
             id="toggleViewModeBtn"
             type="button"
-            class="min-h-[42px] px-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-95 text-slate-700 text-xs font-bold transition flex items-center gap-1.5"
+            class="min-h-[40px] px-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-95 text-slate-700 text-xs font-bold transition flex items-center gap-1"
             title="区分別表示と一覧表示を切り替え"
           >
             <span id="viewModeIcon" class="flex items-center justify-center"></span>
@@ -103,6 +128,8 @@
           </button>
         </div>
       </div>
+
+      <input id="jsonFileInput" type="file" accept="application/json,.json" class="hidden" />
 
       <!-- Search, Timing Filter Tabs & Completed Toggle Bar -->
       <div class="px-4 pb-3 space-y-2.5 border-t border-slate-100 pt-2.5 bg-white">
@@ -176,7 +203,7 @@
       </div>
     </header>
 
-    <!-- Main Scrollable Content (generous bottom padding so FAB never covers items) -->
+    <!-- Main Scrollable Content -->
     <main class="flex-1 px-4 pt-4 pb-32 space-y-6">
       <!-- Progress / Summary Bar -->
       <div id="summaryBar" class="hidden flex flex-wrap items-center justify-between gap-2 bg-white px-4 py-3 rounded-2xl border border-slate-200/80 shadow-2xs">
@@ -218,7 +245,7 @@
         <div class="space-y-1.5">
           <h2 id="emptyStateTitle" class="text-base font-bold text-slate-800">リストはまだ空です</h2>
           <p id="emptyStateDesc" class="text-sm text-slate-500 leading-relaxed max-w-md mx-auto">
-            「前日用意」か「当日用意」を選んでアイテムを追加しましょう。担当者も設定でき、後からいつでも編集し直せます。
+            GitHub上の <code class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-xs">shopping-list-data.json</code> を読み込むか、右下の「追加」からアイテムを作成できます。
           </p>
         </div>
         <div class="pt-1 flex flex-wrap items-center justify-center gap-2">
@@ -525,127 +552,6 @@
       </div>
     </div>
 
-    <!-- Real-Time Sync Settings Modal -->
-    <div id="syncSettingsModal" class="hidden fixed inset-0 z-[65] bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-xl overflow-hidden animate-pop max-h-[92vh] flex flex-col">
-        <div class="px-5 pt-5 pb-4 border-b border-slate-100 flex items-center justify-between shrink-0">
-          <div>
-            <h2 class="text-lg font-bold text-slate-800">リアルタイム同期の設定</h2>
-            <p id="syncModalStatusSummary" class="text-xs text-slate-500 mt-0.5">現在の同期状態を確認・設定できます</p>
-          </div>
-          <button id="closeSyncSettingsBtn" type="button" class="w-10 h-10 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center" aria-label="閉じる">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-
-        <form id="syncSettingsForm" class="p-5 space-y-3.5 overflow-y-auto">
-          <div class="rounded-xl bg-slate-50 border border-slate-200/90 p-3 text-xs text-slate-600 leading-relaxed space-y-1">
-            <p class="font-bold text-slate-700">Firestore リアルタイム同期</p>
-            <p>Firebase設定を入力して保存すると、同じ共有リストIDを使う端末間で追加・完了・編集・削除・リセットがリアルタイム同期されます。未設定やオフライン時もブラウザ内保存で動作します。</p>
-          </div>
-
-          <div>
-            <div class="flex items-center justify-between mb-1">
-              <label for="fbJsonInput" class="block text-xs font-bold text-slate-600">Firebase Config JSON（貼り付けで自動反映）</label>
-              <button
-                id="applyFbJsonBtn"
-                type="button"
-                class="text-[11px] font-bold text-brand-600 hover:text-brand-700 px-2 py-0.5 rounded-md hover:bg-brand-50 transition"
-              >
-                JSONを反映
-              </button>
-            </div>
-            <textarea
-              id="fbJsonInput"
-              rows="3"
-              placeholder='{"apiKey":"...","projectId":"...","appId":"..."}'
-              class="w-full p-2.5 rounded-xl bg-slate-50 focus:bg-white border border-slate-200 focus:border-brand-500 text-xs font-mono text-slate-800 placeholder-slate-400 outline-none transition resize-none"
-            ></textarea>
-          </div>
-
-          <div>
-            <label for="fbSharedListIdInput" class="block text-xs font-bold text-slate-600 mb-1">共有リストID（同期グループ識別子）</label>
-            <input
-              id="fbSharedListIdInput"
-              type="text"
-              placeholder="default-shared-list"
-              class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 focus:bg-white border border-slate-200 focus:border-brand-500 text-xs sm:text-sm text-slate-800 outline-none transition"
-            />
-          </div>
-
-          <div>
-            <label for="fbApiKeyInput" class="block text-xs font-bold text-slate-600 mb-1">apiKey</label>
-            <input
-              id="fbApiKeyInput"
-              type="text"
-              placeholder="AIzaSy..."
-              class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 focus:bg-white border border-slate-200 focus:border-brand-500 text-xs sm:text-sm text-slate-800 outline-none transition"
-            />
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <div>
-              <label for="fbProjectIdInput" class="block text-xs font-bold text-slate-600 mb-1">projectId</label>
-              <input
-                id="fbProjectIdInput"
-                type="text"
-                placeholder="my-shared-list-123"
-                class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 focus:bg-white border border-slate-200 focus:border-brand-500 text-xs sm:text-sm text-slate-800 outline-none transition"
-              />
-            </div>
-            <div>
-              <label for="fbAppIdInput" class="block text-xs font-bold text-slate-600 mb-1">appId</label>
-              <input
-                id="fbAppIdInput"
-                type="text"
-                placeholder="1:123456:web:abcdef"
-                class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 focus:bg-white border border-slate-200 focus:border-brand-500 text-xs sm:text-sm text-slate-800 outline-none transition"
-              />
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <div>
-              <label for="fbAuthDomainInput" class="block text-xs font-bold text-slate-600 mb-1">authDomain（任意）</label>
-              <input
-                id="fbAuthDomainInput"
-                type="text"
-                placeholder="xxx.firebaseapp.com"
-                class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 focus:bg-white border border-slate-200 focus:border-brand-500 text-xs sm:text-sm text-slate-800 outline-none transition"
-              />
-            </div>
-            <div>
-              <label for="fbStorageBucketInput" class="block text-xs font-bold text-slate-600 mb-1">storageBucket（任意）</label>
-              <input
-                id="fbStorageBucketInput"
-                type="text"
-                placeholder="xxx.appspot.com"
-                class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 focus:bg-white border border-slate-200 focus:border-brand-500 text-xs sm:text-sm text-slate-800 outline-none transition"
-              />
-            </div>
-          </div>
-
-          <div class="flex items-center gap-2 pt-2">
-            <button
-              id="disableSyncBtn"
-              type="button"
-              class="min-h-[44px] px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition"
-            >
-              同期を解除・クリア
-            </button>
-            <button
-              type="submit"
-              class="flex-1 min-h-[44px] px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold shadow-xs transition"
-            >
-              保存して同期を開始
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-
     <!-- Toast Notification -->
     <div id="toast" role="status" aria-live="polite" class="pointer-events-none fixed top-20 left-1/2 -translate-x-1/2 z-[70] opacity-0 transition-all duration-200 -translate-y-2 max-w-[90vw]">
       <div class="bg-slate-900/95 text-white px-4 py-2.5 rounded-2xl shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2">
@@ -659,33 +565,9 @@
     (function () {
       'use strict';
 
-      // Storage and sync constants
-      const STORAGE_KEY = 'one_time_prep_shopping_list_v4';
-      const LEGACY_KEYS = ['one_time_prep_shopping_list_v3', 'one_time_prep_shopping_list_v2', 'one_time_prep_shopping_list_v1'];
-      const FB_CONFIG_STORAGE_KEY = 'one_time_prep_shopping_list_fb_config_v2';
-      const DEFAULT_SHARED_LIST_ID = 'default-shared-list';
+      const GITHUB_DATA_URL = './shopping-list-data.json';
       const UNASSIGNED_LABEL = '未定';
 
-      // In-memory fallbacks when localStorage is unavailable or restricted
-      let memoryStorageFallback = null;
-      let memoryFbConfigFallback = null;
-
-      // Firestore real-time runtime state
-      let fbModulePromise = null;
-      let fbDb = null;
-      let fbAuth = null;
-      let fbUnsubscribe = null;
-      let permissionDeniedShown = false;
-      let isApplyingRemoteSnapshot = false;
-      let lastRemoteSyncAt = 0;
-
-      const syncStatus = {
-        mode: 'local', // 'connecting' | 'realtime' | 'offline' | 'local'
-        label: 'ローカル待機中',
-        detail: 'Firebase未設定のためブラウザ内保存で動作中'
-      };
-
-      // Inline SVG icon set (zero emojis anywhere in UI)
       const ICONS = {
         moon: '<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" /></svg>',
         sun: '<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" /></svg>',
@@ -694,8 +576,6 @@
         trash: '<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>',
         check: '<svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>',
         undo: '<svg class="w-4 h-4 text-sky-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" /></svg>',
-        copy: '<svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" /></svg>',
-        share: '<svg class="w-4 h-4 text-indigo-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>',
         warn: '<svg class="w-4 h-4 text-amber-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>',
         info: '<svg class="w-4 h-4 text-sky-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>',
         eye: '<svg class="w-4 h-4 text-slate-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>',
@@ -725,7 +605,7 @@
         filterTiming: 'ALL',
         searchQuery: '',
         showCompleted: true,
-        viewMode: 'section', // 'section' | 'flat'
+        viewMode: 'section',
         editingTiming: 'prev'
       };
 
@@ -733,7 +613,6 @@
       let confirmCallback = null;
       let toastTimeout = null;
 
-      // Utility helpers
       function generateId() {
         return 'item_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
       }
@@ -753,18 +632,13 @@
         return clean || UNASSIGNED_LABEL;
       }
 
-      function sanitizeSharedListId(rawId) {
-        const cleaned = String(rawId || '').trim().replace(/[^a-zA-Z0-9_-]/g, '_');
-        return cleaned || DEFAULT_SHARED_LIST_ID;
-      }
-
       function escapeHtml(str) {
         return String(str || '')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#39;');
+          .replace(/&/g, '&')
+          .replace(/</g, '<')
+          .replace(/>/g, '>')
+          .replace(/"/g, '"')
+          .replace(/'/g, ''');
       }
 
       function showToast(message, iconHtml) {
@@ -781,33 +655,11 @@
         }, 2300);
       }
 
-      // Safe localStorage + in-memory fallback helpers
-      function readStorageRaw() {
-        try {
-          const current = window.localStorage.getItem(STORAGE_KEY);
-          if (current !== null) return current;
-          for (let i = 0; i < LEGACY_KEYS.length; i += 1) {
-            const legacyVal = window.localStorage.getItem(LEGACY_KEYS[i]);
-            if (legacyVal !== null) return legacyVal;
-          }
-          return memoryStorageFallback;
-        } catch (_err) {
-          return memoryStorageFallback;
-        }
-      }
-
-      function writeStorageRaw(rawString) {
-        memoryStorageFallback = rawString;
-        try {
-          window.localStorage.setItem(STORAGE_KEY, rawString);
-        } catch (_err) {
-          // Fallback already updated in memoryStorageFallback
-        }
-      }
-
       function sanitizeItemsArray(rawList) {
-        if (!Array.isArray(rawList)) return [];
-        return rawList
+        const source = Array.isArray(rawList)
+          ? rawList
+          : (rawList && Array.isArray(rawList.items) ? rawList.items : []);
+        return source
           .map((item) => {
             if (!item || typeof item !== 'object') return null;
             const name = String(item.name || '').trim();
@@ -825,439 +677,62 @@
           .filter(Boolean);
       }
 
-      function loadItems() {
+      async function loadFromGithubJson(showResultToast) {
         try {
-          const raw = readStorageRaw();
-          if (!raw) return [];
-          return sanitizeItemsArray(JSON.parse(raw));
-        } catch (err) {
-          console.error('Failed to load items:', err);
-          return [];
-        }
-      }
-
-      function saveItemsLocalOnly() {
-        try {
-          writeStorageRaw(JSON.stringify(state.items));
-        } catch (err) {
-          console.error('Failed to save items locally:', err);
-        }
-      }
-
-      function saveItems() {
-        saveItemsLocalOnly();
-      }
-
-      // Firebase sync configuration helpers
-      function readStoredFbConfig() {
-        try {
-          if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-            const parsedEnv = typeof __firebase_config === 'string'
-              ? JSON.parse(__firebase_config)
-              : __firebase_config;
-            if (parsedEnv && parsedEnv.apiKey && parsedEnv.projectId) {
-              return {
-                apiKey: String(parsedEnv.apiKey || '').trim(),
-                projectId: String(parsedEnv.projectId || '').trim(),
-                appId: String(parsedEnv.appId || '').trim(),
-                authDomain: String(parsedEnv.authDomain || '').trim(),
-                storageBucket: String(parsedEnv.storageBucket || '').trim(),
-                sharedListId: sanitizeSharedListId(
-                  typeof __app_id !== 'undefined' && __app_id ? __app_id : DEFAULT_SHARED_LIST_ID
-                )
-              };
+          const urlWithBust = `${GITHUB_DATA_URL}?t=${Date.now()}`;
+          const res = await fetch(urlWithBust, { cache: 'no-store' });
+          if (!res.ok) {
+            if (showResultToast) {
+              showToast('shopping-list-data.json が見つかりませんでした', ICONS.warn);
             }
+            return;
+          }
+          const parsed = await res.json();
+          state.items = sanitizeItemsArray(parsed);
+          renderAll();
+          if (showResultToast) {
+            showToast(`GitHubから ${state.items.length} 件を読み込みました`, ICONS.check);
           }
         } catch (_err) {
-          // Ignore injected config errors
-        }
-
-        try {
-          const raw = window.localStorage.getItem(FB_CONFIG_STORAGE_KEY) || memoryFbConfigFallback;
-          if (!raw) return null;
-          const parsed = JSON.parse(raw);
-          if (!parsed || typeof parsed !== 'object') return null;
-          return {
-            apiKey: String(parsed.apiKey || '').trim(),
-            projectId: String(parsed.projectId || '').trim(),
-            appId: String(parsed.appId || '').trim(),
-            authDomain: String(parsed.authDomain || '').trim(),
-            storageBucket: String(parsed.storageBucket || '').trim(),
-            sharedListId: sanitizeSharedListId(parsed.sharedListId || DEFAULT_SHARED_LIST_ID)
-          };
-        } catch (_err) {
-          return null;
+          if (showResultToast) {
+            showToast('JSONの読み込みに失敗しました', ICONS.warn);
+          }
         }
       }
 
-      function writeStoredFbConfig(cfg) {
-        if (!cfg || !cfg.apiKey || !cfg.projectId) {
-          memoryFbConfigFallback = null;
-          try {
-            window.localStorage.removeItem(FB_CONFIG_STORAGE_KEY);
-          } catch (_err) {
-            // Ignore storage errors
-          }
-          return;
-        }
-        const normalized = {
-          apiKey: String(cfg.apiKey || '').trim(),
-          projectId: String(cfg.projectId || '').trim(),
-          appId: String(cfg.appId || '').trim(),
-          authDomain: String(cfg.authDomain || '').trim(),
-          storageBucket: String(cfg.storageBucket || '').trim(),
-          sharedListId: sanitizeSharedListId(cfg.sharedListId || DEFAULT_SHARED_LIST_ID)
+      function exportListAsJson() {
+        const payload = {
+          updatedAt: new Date().toISOString(),
+          items: state.items
         };
-        const serialized = JSON.stringify(normalized);
-        memoryFbConfigFallback = serialized;
-        try {
-          window.localStorage.setItem(FB_CONFIG_STORAGE_KEY, serialized);
-        } catch (_err) {
-          // Ignore storage errors
-        }
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'shopping-list-data.json';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        showToast('shopping-list-data.json をダウンロードしました', ICONS.check);
       }
 
-      function hasValidFirebaseConfig(cfg) {
-        return Boolean(cfg && cfg.apiKey && cfg.projectId);
-      }
-
-      function updateSyncStatusBadge(mode, label, detail) {
-        syncStatus.mode = mode;
-        syncStatus.label = label;
-        if (detail) syncStatus.detail = detail;
-
-        if (!dom.syncStatusText || !dom.syncStatusDot || !dom.syncStatusBadgeBtn) return;
-        dom.syncStatusText.textContent = syncStatus.label;
-
-        if (mode === 'realtime') {
-          dom.syncStatusDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse';
-          dom.syncStatusBadgeBtn.className = 'shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border transition bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100';
-        } else if (mode === 'connecting') {
-          dom.syncStatusDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping';
-          dom.syncStatusBadgeBtn.className = 'shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border transition bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100';
-        } else if (mode === 'offline') {
-          dom.syncStatusDot.className = 'w-1.5 h-1.5 rounded-full bg-rose-500';
-          dom.syncStatusBadgeBtn.className = 'shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border transition bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100';
-        } else {
-          dom.syncStatusDot.className = 'w-1.5 h-1.5 rounded-full bg-slate-400';
-          dom.syncStatusBadgeBtn.className = 'shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border transition bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200/70';
-        }
-      }
-
-      function getSharedCollectionPath(cfg) {
-        const listId = sanitizeSharedListId(cfg && cfg.sharedListId ? cfg.sharedListId : DEFAULT_SHARED_LIST_ID);
-        const appScope = cfg && cfg.appId
-          ? String(cfg.appId).replace(/[^a-zA-Z0-9_-]/g, '_')
-          : 'shared_prep_app';
-        return ['artifacts', appScope, 'public', 'data', 'list_' + listId];
-      }
-
-      function loadFirebaseSdks() {
-        if (fbModulePromise) return fbModulePromise;
-        fbModulePromise = Promise.all([
-          import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js'),
-          import('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js'),
-          import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js')
-        ]).then(([appMod, authMod, fsMod]) => ({
-          initializeApp: appMod.initializeApp,
-          getApps: appMod.getApps,
-          getAuth: authMod.getAuth,
-          signInAnonymously: authMod.signInAnonymously,
-          signInWithCustomToken: authMod.signInWithCustomToken,
-          getFirestore: fsMod.getFirestore,
-          collection: fsMod.collection,
-          doc: fsMod.doc,
-          setDoc: fsMod.setDoc,
-          deleteDoc: fsMod.deleteDoc,
-          writeBatch: fsMod.writeBatch,
-          onSnapshot: fsMod.onSnapshot
-        }));
-        return fbModulePromise;
-      }
-
-      function isPermissionDeniedError(err) {
-        if (!err) return false;
-        const code = String(err.code || '').toLowerCase();
-        const message = String(err.message || '').toLowerCase();
-        return code.includes('permission-denied') || message.includes('missing or insufficient permissions');
-      }
-
-      async function syncSingleItemToCloud(item) {
-        if (!fbDb || syncStatus.mode !== 'realtime' || isApplyingRemoteSnapshot || !item) return;
-        try {
-          const cfg = readStoredFbConfig();
-          if (!hasValidFirebaseConfig(cfg)) return;
-          const sdks = await loadFirebaseSdks();
-          const docRef = sdks.doc(fbDb, ...getSharedCollectionPath(cfg), item.id);
-          await sdks.setDoc(docRef, {
-            id: item.id,
-            name: item.name,
-            note: item.note || '',
-            assignee: item.assignee || '',
-            timing: normalizeTiming(item.timing),
-            completed: Boolean(item.completed),
-            createdAt: typeof item.createdAt === 'number' ? item.createdAt : Date.now(),
-            updatedAt: Date.now()
-          }, { merge: true });
-        } catch (err) {
-          if (isPermissionDeniedError(err)) {
-            updateSyncStatusBadge('local', '権限エラー（ローカル保存中）', 'Firestoreセキュリティルールで読み書き権限を許可してください');
-            return;
+      function importListFromFile(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || ''));
+            state.items = sanitizeItemsArray(parsed);
+            renderAll();
+            showToast(`${state.items.length} 件のJSONを読み込みました`, ICONS.check);
+          } catch (_err) {
+            showToast('正しいJSONファイルを選択してください', ICONS.warn);
           }
-          console.warn('Failed to sync item to Firestore:', err);
-          if (!navigator.onLine) {
-            updateSyncStatusBadge('offline', 'オフライン保存中', '通信復帰後に再同期されます');
-          }
-        }
+        };
+        reader.readAsText(file);
       }
 
-      async function deleteSingleItemFromCloud(itemId) {
-        if (!fbDb || syncStatus.mode !== 'realtime' || isApplyingRemoteSnapshot || !itemId) return;
-        try {
-          const cfg = readStoredFbConfig();
-          if (!hasValidFirebaseConfig(cfg)) return;
-          const sdks = await loadFirebaseSdks();
-          await sdks.deleteDoc(sdks.doc(fbDb, ...getSharedCollectionPath(cfg), itemId));
-        } catch (err) {
-          if (isPermissionDeniedError(err)) {
-            updateSyncStatusBadge('local', '権限エラー（ローカル保存中）', 'Firestoreセキュリティルールで読み書き権限を許可してください');
-            return;
-          }
-          console.warn('Failed to delete item from Firestore:', err);
-        }
-      }
-
-      async function replaceAllItemsInCloud(nextItems, previousItems) {
-        if (!fbDb || syncStatus.mode !== 'realtime' || isApplyingRemoteSnapshot) return;
-        try {
-          const cfg = readStoredFbConfig();
-          if (!hasValidFirebaseConfig(cfg)) return;
-          const sdks = await loadFirebaseSdks();
-          const pathParts = getSharedCollectionPath(cfg);
-          const batch = sdks.writeBatch(fbDb);
-
-          (previousItems || []).forEach((prev) => {
-            if (prev && prev.id) {
-              batch.delete(sdks.doc(fbDb, ...pathParts, prev.id));
-            }
-          });
-
-          (nextItems || []).forEach((item) => {
-            if (item && item.id) {
-              batch.set(sdks.doc(fbDb, ...pathParts, item.id), {
-                id: item.id,
-                name: item.name,
-                note: item.note || '',
-                assignee: item.assignee || '',
-                timing: normalizeTiming(item.timing),
-                completed: Boolean(item.completed),
-                createdAt: typeof item.createdAt === 'number' ? item.createdAt : Date.now(),
-                updatedAt: Date.now()
-              });
-            }
-          });
-
-          await batch.commit();
-        } catch (err) {
-          if (isPermissionDeniedError(err)) {
-            updateSyncStatusBadge('local', '権限エラー（ローカル保存中）', 'Firestoreセキュリティルールで読み書き権限を許可してください');
-            return;
-          }
-          console.warn('Failed to batch update Firestore:', err);
-        }
-      }
-
-      async function connectRealtimeFirestore(showFeedbackToast) {
-        if (typeof fbUnsubscribe === 'function') {
-          try { fbUnsubscribe(); } catch (_e) { /* ignore */ }
-          fbUnsubscribe = null;
-        }
-        permissionDeniedShown = false;
-
-        const cfg = readStoredFbConfig();
-        if (!hasValidFirebaseConfig(cfg)) {
-          fbDb = null;
-          fbAuth = null;
-          updateSyncStatusBadge(
-            navigator.onLine ? 'local' : 'offline',
-            navigator.onLine ? 'ローカル待機中' : 'オフライン',
-            'Firebase未設定のためブラウザ内保存で動作中'
-          );
-          return;
-        }
-
-        if (!navigator.onLine) {
-          updateSyncStatusBadge('offline', 'オフライン', 'オフライン状態でもローカル保存は利用できます');
-        } else {
-          updateSyncStatusBadge('connecting', '接続中...', `リストID: ${cfg.sharedListId}`);
-        }
-
-        try {
-          const sdks = await loadFirebaseSdks();
-          const appName = 'shared_shopping_prep_' + sanitizeSharedListId(cfg.sharedListId);
-          const existing = sdks.getApps().find((a) => a.name === appName);
-          const appInstance = existing || sdks.initializeApp({
-            apiKey: cfg.apiKey,
-            projectId: cfg.projectId,
-            ...(cfg.appId ? { appId: cfg.appId } : {}),
-            ...(cfg.authDomain ? { authDomain: cfg.authDomain } : {}),
-            ...(cfg.storageBucket ? { storageBucket: cfg.storageBucket } : {})
-          }, appName);
-
-          fbAuth = sdks.getAuth(appInstance);
-          if (!fbAuth.currentUser) {
-            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-              await sdks.signInWithCustomToken(fbAuth, __initial_auth_token);
-            } else {
-              try {
-                await sdks.signInAnonymously(fbAuth);
-              } catch (authErr) {
-                console.warn('Anonymous sign-in skipped or unavailable:', authErr);
-              }
-            }
-          }
-
-          fbDb = sdks.getFirestore(appInstance);
-          const colRef = sdks.collection(fbDb, ...getSharedCollectionPath(cfg));
-
-          fbUnsubscribe = sdks.onSnapshot(
-            colRef,
-            (snapshot) => {
-              isApplyingRemoteSnapshot = true;
-              try {
-                const remoteItems = [];
-                snapshot.forEach((docSnap) => {
-                  const data = docSnap.data();
-                  if (!data) return;
-                  const name = String(data.name || '').trim();
-                  if (!name) return;
-                  remoteItems.push({
-                    id: String(data.id || docSnap.id),
-                    name,
-                    note: String(data.note || '').trim(),
-                    assignee: normalizeAssignee(data.assignee),
-                    timing: normalizeTiming(data.timing),
-                    completed: Boolean(data.completed),
-                    createdAt: typeof data.createdAt === 'number' ? data.createdAt : Date.now()
-                  });
-                });
-
-                remoteItems.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-
-                if (remoteItems.length === 0 && state.items.length > 0 && lastRemoteSyncAt === 0) {
-                  lastRemoteSyncAt = Date.now();
-                  isApplyingRemoteSnapshot = false;
-                  replaceAllItemsInCloud(state.items, []);
-                } else {
-                  lastRemoteSyncAt = Date.now();
-                  state.items = remoteItems;
-                  saveItemsLocalOnly();
-                  renderAll();
-                }
-
-                updateSyncStatusBadge(
-                  'realtime',
-                  'リアルタイム同期中',
-                  `リストID: ${cfg.sharedListId} (${cfg.projectId})`
-                );
-              } finally {
-                isApplyingRemoteSnapshot = false;
-              }
-            },
-            (err) => {
-              if (typeof fbUnsubscribe === 'function') {
-                try { fbUnsubscribe(); } catch (_e) { /* ignore */ }
-                fbUnsubscribe = null;
-              }
-              if (isPermissionDeniedError(err)) {
-                updateSyncStatusBadge(
-                  'local',
-                  '権限エラー（ローカル保存中）',
-                  'Firestoreルールで読み書き権限が不足しています（ローカル保存で継続中）'
-                );
-                if (!permissionDeniedShown || showFeedbackToast) {
-                  permissionDeniedShown = true;
-                  showToast('Firestoreの権限不足のためローカル保存で動作中です（Firebaseルールを確認してください）', ICONS.warn);
-                }
-                return;
-              }
-              console.warn('Firestore onSnapshot warning:', err);
-              updateSyncStatusBadge(
-                navigator.onLine ? 'local' : 'offline',
-                navigator.onLine ? 'ローカル保存中' : 'オフライン',
-                '同期エラーのためローカル保存で継続中'
-              );
-              if (showFeedbackToast) {
-                showToast('リアルタイム接続に失敗したためローカル保存で動作中です', ICONS.warn);
-              }
-            }
-          );
-
-          updateSyncStatusBadge(
-            'realtime',
-            'リアルタイム同期中',
-            `リストID: ${cfg.sharedListId} (${cfg.projectId})`
-          );
-          if (showFeedbackToast) {
-            showToast(`リアルタイム同期を開始しました（ID: ${cfg.sharedListId}）`, ICONS.check);
-          }
-        } catch (err) {
-          if (isPermissionDeniedError(err)) {
-            updateSyncStatusBadge(
-              'local',
-              '権限エラー（ローカル保存中）',
-              'Firestoreルールで読み書き権限を許可してください'
-            );
-            if (showFeedbackToast) {
-              showToast('Firestoreの権限不足のためローカル保存で動作中です', ICONS.warn);
-            }
-            return;
-          }
-          console.warn('Firebase initialization warning:', err);
-          updateSyncStatusBadge(
-            navigator.onLine ? 'local' : 'offline',
-            navigator.onLine ? 'ローカル保存中' : 'オフライン',
-            'Firebase設定を確認してください'
-          );
-          if (showFeedbackToast) {
-            showToast('Firebase接続に失敗しました（ローカル保存は有効です）', ICONS.warn);
-          }
-        }
-      }
-
-      // Sync settings modal helpers
-      function parseFirebaseJsonInput(rawText) {
-        const trimmed = String(rawText || '').trim();
-        if (!trimmed) return null;
-        // Allow pasting `const firebaseConfig = { ... };` as well as pure JSON
-        const jsonCandidate = trimmed
-          .replace(/^(?:const|let|var)\s+[a-zA-Z0-9_$]+\s*=\s*/, '')
-          .replace(/;\s*$/, '')
-          .replace(/([{,]\s*)([a-zA-Z0-9_$-]+)\s*:/g, '$1"$2":')
-          .replace(/'/g, '"');
-        return JSON.parse(jsonCandidate);
-      }
-
-      function openSyncSettingsModal() {
-        if (!dom.syncSettingsModal) return;
-        const cfg = readStoredFbConfig() || {};
-        dom.fbJsonInput.value = '';
-        dom.fbSharedListIdInput.value = cfg.sharedListId || DEFAULT_SHARED_LIST_ID;
-        dom.fbApiKeyInput.value = cfg.apiKey || '';
-        dom.fbProjectIdInput.value = cfg.projectId || '';
-        dom.fbAppIdInput.value = cfg.appId || '';
-        dom.fbAuthDomainInput.value = cfg.authDomain || '';
-        dom.fbStorageBucketInput.value = cfg.storageBucket || '';
-        dom.syncModalStatusSummary.textContent = `${syncStatus.label} — ${syncStatus.detail}`;
-        dom.syncSettingsModal.classList.remove('hidden');
-      }
-
-      function closeSyncSettingsModal() {
-        if (!dom.syncSettingsModal) return;
-        dom.syncSettingsModal.classList.add('hidden');
-      }
-
-      // Known assignees history
       function getKnownAssignees() {
         const seen = new Set();
         const result = [];
@@ -1309,7 +784,6 @@
         });
       }
 
-      // Confirm modal helpers
       function openConfirm(title, message, onOk, okLabel) {
         dom.confirmTitle.textContent = title;
         dom.confirmMessage.textContent = message;
@@ -1323,7 +797,6 @@
         confirmCallback = null;
       }
 
-      // Add / Edit modal helpers
       function updateAddTimingUI() {
         const isPrev = state.selectedTimingForAdd === 'prev';
         dom.selectTimingPrevBtn.setAttribute('aria-pressed', String(isPrev));
@@ -1397,7 +870,6 @@
         dom.editItemId.value = '';
       }
 
-      // CRUD actions
       function addItem(name, note, timing, assignee) {
         const trimmedName = String(name || '').trim();
         if (!trimmedName) {
@@ -1415,9 +887,7 @@
           createdAt: Date.now()
         };
         state.items.unshift(item);
-        saveItems();
         renderAll();
-        syncSingleItemToCloud(item);
         showToast(`「${trimmedName}」を${TIMINGS[safeTiming].label}に追加しました`, ICONS.check);
         return true;
       }
@@ -1441,10 +911,8 @@
         target.assignee = normalizeAssignee(dom.editItemAssigneeInput.value);
         target.timing = normalizeTiming(state.editingTiming);
 
-        saveItems();
         closeEditModal();
         renderAll();
-        syncSingleItemToCloud(target);
         showToast(`「${target.name}」を更新しました`, ICONS.check);
       }
 
@@ -1452,9 +920,7 @@
         const target = state.items.find((i) => i.id === itemId);
         if (!target) return;
         target.completed = !target.completed;
-        saveItems();
         renderAll();
-        syncSingleItemToCloud(target);
         showToast(
           target.completed ? `「${target.name}」を完了にしました` : `「${target.name}」を未完了に戻しました`,
           target.completed ? ICONS.check : ICONS.undo
@@ -1465,9 +931,7 @@
         const target = state.items.find((i) => i.id === itemId);
         if (!target) return;
         state.items = state.items.filter((i) => i.id !== itemId);
-        saveItems();
         renderAll();
-        deleteSingleItemFromCloud(itemId);
         showToast(`「${target.name}」を削除しました`, ICONS.info);
       }
 
@@ -1483,13 +947,7 @@
           `完了済みの ${count} 件を削除しますか？`,
           () => {
             state.items = state.items.filter((i) => !i.completed);
-            saveItems();
             renderAll();
-            completedList.forEach((doneItem) => {
-              if (doneItem && doneItem.id) {
-                deleteSingleItemFromCloud(doneItem.id);
-              }
-            });
             showToast(`完了済み ${count} 件を削除しました`, ICONS.info);
           }
         );
@@ -1497,22 +955,18 @@
 
       function resetAllItems() {
         if (state.items.length === 0) return;
-        const previousSnapshot = state.items.slice();
         openConfirm(
           'リストを全削除・リセット',
           `登録されている ${state.items.length} 件のアイテムをすべて削除してリセットしますか？`,
           () => {
             state.items = [];
-            saveItems();
             renderAll();
-            replaceAllItemsInCloud([], previousSnapshot);
             showToast('リストをリセットしました', ICONS.info);
           },
           '全削除する'
         );
       }
 
-      // Rendering helpers
       function updateToolbarUI() {
         dom.viewModeIcon.innerHTML = state.viewMode === 'section' ? ICONS.section : ICONS.flat;
         dom.viewModeLabel.textContent = state.viewMode === 'section' ? '区分別' : '一覧';
@@ -1529,12 +983,6 @@
         dom.completedVisibilityLabel.textContent = state.showCompleted ? '完了を表示' : '完了を隠す';
       }
 
-      /**
-       * Strict 3-line item card with single-line rows (no excessive wrapping):
-       * Line 1: completion checkbox + item name + optional quantity/note inline
-       * Line 2: assignee ('担当: ○○' or '担当: 未定') + timing badge ('前日用意' or '当日用意')
-       * Line 3: edit button (pencil SVG) + delete button (trash SVG) side by side
-       */
       function renderItemCard(item) {
         const isDone = Boolean(item.completed);
         const timingInfo = TIMINGS[normalizeTiming(item.timing)];
@@ -1670,7 +1118,7 @@
         if (state.items.length === 0) {
           dom.emptyStateGuide.classList.remove('hidden');
           dom.emptyStateTitle.textContent = 'リストはまだ空です';
-          dom.emptyStateDesc.textContent = '右下の「追加」ボタンから「前日用意」または「当日用意」を選んでアイテムを追加しましょう。';
+          dom.emptyStateDesc.textContent = '右下の「追加」からアイテムを作成するか、上の「再読込」／「JSON読込」でデータを読み込んでください。';
           dom.emptySampleBtn.classList.remove('hidden');
           dom.prevDaySection.classList.add('hidden');
           dom.todaySection.classList.add('hidden');
@@ -1745,8 +1193,8 @@
 
       function collectDomRefs() {
         const ids = [
+          'reloadGithubJsonBtn', 'importJsonBtn', 'exportJsonBtn', 'jsonFileInput',
           'toggleViewModeBtn', 'viewModeIcon', 'viewModeLabel',
-          'syncStatusBadgeBtn', 'syncStatusDot', 'syncStatusText',
           'searchInput', 'clearSearchBtn',
           'toggleCompletedVisibilityBtn', 'completedVisibilityIcon', 'completedVisibilityLabel',
           'timingFilterBar',
@@ -1764,10 +1212,6 @@
           'editItemNameInput', 'editItemNoteInput', 'editItemAssigneeInput', 'editSetUndecidedBtn',
           'editAssigneeSuggestions',
           'confirmModal', 'confirmTitle', 'confirmMessage', 'confirmCancelBtn', 'confirmOkBtn',
-          'syncSettingsModal', 'syncModalStatusSummary', 'closeSyncSettingsBtn',
-          'syncSettingsForm', 'fbJsonInput', 'applyFbJsonBtn', 'fbSharedListIdInput',
-          'fbApiKeyInput', 'fbProjectIdInput', 'fbAppIdInput', 'fbAuthDomainInput',
-          'fbStorageBucketInput', 'disableSyncBtn',
           'toast', 'toastIcon', 'toastMessage'
         ];
         const refs = {};
@@ -1778,7 +1222,22 @@
       }
 
       function bindEvents() {
-        // View mode toggle ('区分別' / '一覧')
+        dom.reloadGithubJsonBtn.addEventListener('click', () => {
+          loadFromGithubJson(true);
+        });
+
+        dom.importJsonBtn.addEventListener('click', () => {
+          dom.jsonFileInput.value = '';
+          dom.jsonFileInput.click();
+        });
+
+        dom.jsonFileInput.addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (file) importListFromFile(file);
+        });
+
+        dom.exportJsonBtn.addEventListener('click', exportListAsJson);
+
         dom.toggleViewModeBtn.addEventListener('click', () => {
           state.viewMode = state.viewMode === 'section' ? 'flat' : 'section';
           renderAll();
@@ -1788,103 +1247,6 @@
           );
         });
 
-        // Sync status badge & real-time sync settings modal
-        dom.syncStatusBadgeBtn.addEventListener('click', openSyncSettingsModal);
-        dom.closeSyncSettingsBtn.addEventListener('click', closeSyncSettingsModal);
-        dom.syncSettingsModal.addEventListener('click', (e) => {
-          if (e.target === dom.syncSettingsModal) closeSyncSettingsModal();
-        });
-
-        dom.applyFbJsonBtn.addEventListener('click', () => {
-          try {
-            const parsed = parseFirebaseJsonInput(dom.fbJsonInput.value);
-            if (!parsed || typeof parsed !== 'object') {
-              showToast('JSONオブジェクトを入力してください', ICONS.warn);
-              return;
-            }
-            if (parsed.apiKey) dom.fbApiKeyInput.value = String(parsed.apiKey).trim();
-            if (parsed.projectId) dom.fbProjectIdInput.value = String(parsed.projectId).trim();
-            if (parsed.appId) dom.fbAppIdInput.value = String(parsed.appId).trim();
-            if (parsed.authDomain) dom.fbAuthDomainInput.value = String(parsed.authDomain).trim();
-            if (parsed.storageBucket) dom.fbStorageBucketInput.value = String(parsed.storageBucket).trim();
-            if (parsed.sharedListId) dom.fbSharedListIdInput.value = sanitizeSharedListId(parsed.sharedListId);
-            showToast('JSONから各項目を反映しました', ICONS.check);
-          } catch (_err) {
-            showToast('JSONの形式を正しく入力してください', ICONS.warn);
-          }
-        });
-
-        dom.disableSyncBtn.addEventListener('click', () => {
-          writeStoredFbConfig(null);
-          dom.fbJsonInput.value = '';
-          dom.fbSharedListIdInput.value = DEFAULT_SHARED_LIST_ID;
-          dom.fbApiKeyInput.value = '';
-          dom.fbProjectIdInput.value = '';
-          dom.fbAppIdInput.value = '';
-          dom.fbAuthDomainInput.value = '';
-          dom.fbStorageBucketInput.value = '';
-          lastRemoteSyncAt = 0;
-          closeSyncSettingsModal();
-          connectRealtimeFirestore(false);
-          showToast('リアルタイム同期を解除し、ローカル保存に戻しました', ICONS.info);
-        });
-
-        dom.syncSettingsForm.addEventListener('submit', (e) => {
-          e.preventDefault();
-          let apiKey = dom.fbApiKeyInput.value.trim();
-          let projectId = dom.fbProjectIdInput.value.trim();
-          let appId = dom.fbAppIdInput.value.trim();
-          let authDomain = dom.fbAuthDomainInput.value.trim();
-          let storageBucket = dom.fbStorageBucketInput.value.trim();
-          const sharedListId = sanitizeSharedListId(dom.fbSharedListIdInput.value);
-
-          if ((!apiKey || !projectId) && dom.fbJsonInput.value.trim()) {
-            try {
-              const parsed = parseFirebaseJsonInput(dom.fbJsonInput.value);
-              if (parsed && typeof parsed === 'object') {
-                apiKey = apiKey || String(parsed.apiKey || '').trim();
-                projectId = projectId || String(parsed.projectId || '').trim();
-                appId = appId || String(parsed.appId || '').trim();
-                authDomain = authDomain || String(parsed.authDomain || '').trim();
-                storageBucket = storageBucket || String(parsed.storageBucket || '').trim();
-              }
-            } catch (_err) {
-              // Handled by required check below
-            }
-          }
-
-          if (!apiKey || !projectId) {
-            showToast('apiKey と projectId を入力してください', ICONS.warn);
-            return;
-          }
-
-          writeStoredFbConfig({
-            apiKey,
-            projectId,
-            appId,
-            authDomain,
-            storageBucket,
-            sharedListId
-          });
-          lastRemoteSyncAt = 0;
-          closeSyncSettingsModal();
-          connectRealtimeFirestore(true);
-        });
-
-        window.addEventListener('online', () => {
-          const cfg = readStoredFbConfig();
-          if (hasValidFirebaseConfig(cfg)) {
-            connectRealtimeFirestore(false);
-          } else {
-            updateSyncStatusBadge('local', 'ローカル待機中', 'Firebase未設定のためブラウザ内保存で動作中');
-          }
-        });
-
-        window.addEventListener('offline', () => {
-          updateSyncStatusBadge('offline', 'オフライン', 'オフライン状態でもローカル保存は利用できます');
-        });
-
-        // Add Item Modal
         dom.openAddModalBtn.addEventListener('click', openAddModal);
         dom.closeAddModalBtn.addEventListener('click', closeAddModal);
         dom.cancelAddModalBtn.addEventListener('click', closeAddModal);
@@ -1935,7 +1297,6 @@
           }
         });
 
-        // Edit Item Modal
         dom.editTimingPrevBtn.addEventListener('click', () => {
           state.editingTiming = 'prev';
           updateEditTimingUI();
@@ -1959,7 +1320,6 @@
         });
         dom.editItemForm.addEventListener('submit', saveEditedItem);
 
-        // Search, timing filter tabs & completed toggle
         dom.searchInput.addEventListener('input', () => {
           state.searchQuery = dom.searchInput.value;
           dom.clearSearchBtn.classList.toggle('hidden', !state.searchQuery.trim());
@@ -1990,11 +1350,9 @@
           );
         });
 
-        // Bulk clear & reset
         dom.clearCompletedBtn.addEventListener('click', clearCompletedItems);
         dom.resetAllListBtn.addEventListener('click', resetAllItems);
 
-        // Empty state buttons
         dom.emptySampleBtn.addEventListener('click', () => {
           addItem('モバイルバッテリー充電', '', 'prev', 'ゆうき');
           addItem('ウェットティッシュ・袋', '各1つ', 'prev', '');
@@ -2002,7 +1360,6 @@
           addItem('財布・身分証', '', 'today', 'ゆうき');
         });
 
-        // Confirm modal buttons
         dom.confirmCancelBtn.addEventListener('click', closeConfirm);
         dom.confirmModal.addEventListener('click', (e) => {
           if (e.target === dom.confirmModal) closeConfirm();
@@ -2013,13 +1370,10 @@
           if (typeof fn === 'function') fn();
         });
 
-        // Escape key closes topmost open modal
         document.addEventListener('keydown', (e) => {
           if (e.key === 'Escape') {
             if (!dom.confirmModal.classList.contains('hidden')) {
               closeConfirm();
-            } else if (!dom.syncSettingsModal.classList.contains('hidden')) {
-              closeSyncSettingsModal();
             } else if (!dom.editModal.classList.contains('hidden')) {
               closeEditModal();
             } else if (!dom.addModal.classList.contains('hidden')) {
@@ -2032,10 +1386,9 @@
       function init() {
         try {
           dom = collectDomRefs();
-          state.items = loadItems();
           bindEvents();
           renderAll();
-          connectRealtimeFirestore(false);
+          loadFromGithubJson(false);
         } catch (err) {
           console.error('Initialization failed:', err);
           showToast('初期化中にエラーが発生しました', ICONS.warn);
