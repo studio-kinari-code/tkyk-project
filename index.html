@@ -1,0 +1,2053 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>前日用意・当日用意の買い物・用意リスト</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans JP"', 'Inter', 'system-ui', '-apple-system', 'sans-serif']
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca'
+            }
+          },
+          boxShadow: {
+            '2xs': '0 1px 2px 0 rgba(15, 23, 42, 0.04)',
+            'xs': '0 1px 3px 0 rgba(15, 23, 42, 0.06), 0 1px 2px -1px rgba(15, 23, 42, 0.04)'
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    .pb-safe {
+      padding-bottom: max(0.625rem, env(safe-area-inset-bottom));
+    }
+
+    @keyframes popIn {
+      0% {
+        opacity: 0;
+        transform: translateY(10px) scale(0.98);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .animate-pop {
+      animation: popIn 0.18s ease-out forwards;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased selection:bg-brand-100 selection:text-brand-700">
+  <div id="app" class="min-h-screen flex flex-col max-w-2xl mx-auto bg-slate-50 shadow-sm relative">
+    <!-- Top Sticky Header -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200/80 shadow-2xs">
+      <div class="px-4 py-3 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base font-bold text-slate-800 truncate">買い物・用意リスト</h1>
+            <div class="flex items-center gap-1.5 min-w-0 mt-0.5">
+              <p class="text-[11px] text-slate-500 truncate">前日用意・当日用意・担当者で管理</p>
+              <button
+                id="syncStatusBadgeBtn"
+                type="button"
+                class="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border transition bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200/70"
+                title="リアルタイム同期の状態と設定を確認"
+              >
+                <span id="syncStatusDot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                <span id="syncStatusText">ローカル待機中</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button
+            id="toggleViewModeBtn"
+            type="button"
+            class="min-h-[42px] px-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-95 text-slate-700 text-xs font-bold transition flex items-center gap-1.5"
+            title="区分別表示と一覧表示を切り替え"
+          >
+            <span id="viewModeIcon" class="flex items-center justify-center"></span>
+            <span id="viewModeLabel">区分別</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Search, Timing Filter Tabs & Completed Toggle Bar -->
+      <div class="px-4 pb-3 space-y-2.5 border-t border-slate-100 pt-2.5 bg-white">
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z" />
+            </svg>
+            <input
+              id="searchInput"
+              type="search"
+              placeholder="品名・メモ・担当者で検索..."
+              class="w-full min-h-[44px] pl-10 pr-9 py-2 rounded-xl bg-slate-100 focus:bg-white border border-transparent focus:border-brand-500 text-sm text-slate-800 placeholder-slate-400 outline-none transition"
+            />
+            <button
+              id="clearSearchBtn"
+              type="button"
+              class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/70 flex items-center justify-center"
+              aria-label="検索をクリア"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+
+          <button
+            id="toggleCompletedVisibilityBtn"
+            type="button"
+            class="min-h-[44px] px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:bg-slate-100 text-xs font-semibold text-slate-700 flex items-center gap-1.5 shrink-0 transition"
+            title="完了済みの表示/非表示を切り替え"
+          >
+            <span id="completedVisibilityIcon" class="flex items-center justify-center"></span>
+            <span id="completedVisibilityLabel">完了を表示</span>
+          </button>
+        </div>
+
+        <!-- Timing Filter Tabs: すべて / 前日用意 / 当日用意 -->
+        <div id="timingFilterBar" class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl">
+          <button
+            type="button"
+            data-filter-timing="ALL"
+            class="min-h-[38px] px-2.5 rounded-lg text-xs font-bold transition bg-white text-slate-800 shadow-2xs flex items-center justify-center gap-1.5"
+          >
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+            <span>すべて</span>
+          </button>
+          <button
+            type="button"
+            data-filter-timing="prev"
+            class="min-h-[38px] px-2.5 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-800 flex items-center justify-center gap-1.5"
+          >
+            <svg class="w-3.5 h-3.5 text-indigo-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+            </svg>
+            <span>前日用意</span>
+          </button>
+          <button
+            type="button"
+            data-filter-timing="today"
+            class="min-h-[38px] px-2.5 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-800 flex items-center justify-center gap-1.5"
+          >
+            <svg class="w-3.5 h-3.5 text-amber-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+            <span>当日用意</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content (generous bottom padding so FAB never covers items) -->
+    <main class="flex-1 px-4 pt-4 pb-32 space-y-6">
+      <!-- Progress / Summary Bar -->
+      <div id="summaryBar" class="hidden flex flex-wrap items-center justify-between gap-2 bg-white px-4 py-3 rounded-2xl border border-slate-200/80 shadow-2xs">
+        <div class="flex items-center gap-2.5 text-xs sm:text-sm">
+          <div class="font-bold text-slate-800">
+            残り <span id="remainingCount" class="text-brand-600 text-base">0</span> 件
+          </div>
+          <span class="text-slate-300">|</span>
+          <div class="font-medium text-slate-500">
+            完了 <span id="completedCount" class="font-semibold text-slate-700">0</span> 件
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <button
+            id="clearCompletedBtn"
+            type="button"
+            class="min-h-[38px] px-3 rounded-xl bg-amber-50 hover:bg-amber-100 active:bg-amber-200/70 text-amber-800 text-xs font-semibold transition"
+          >
+            完了を削除
+          </button>
+          <button
+            id="resetAllListBtn"
+            type="button"
+            class="min-h-[38px] px-3 rounded-xl bg-rose-50 hover:bg-rose-100 active:bg-rose-200/70 text-rose-600 text-xs font-semibold transition"
+          >
+            全削除・リセット
+          </button>
+        </div>
+      </div>
+
+      <!-- Empty State Guide -->
+      <section id="emptyStateGuide" class="hidden bg-white rounded-2xl border border-dashed border-slate-300 p-6 text-center space-y-4">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+          </svg>
+        </div>
+        <div class="space-y-1.5">
+          <h2 id="emptyStateTitle" class="text-base font-bold text-slate-800">リストはまだ空です</h2>
+          <p id="emptyStateDesc" class="text-sm text-slate-500 leading-relaxed max-w-md mx-auto">
+            「前日用意」か「当日用意」を選んでアイテムを追加しましょう。担当者も設定でき、後からいつでも編集し直せます。
+          </p>
+        </div>
+        <div class="pt-1 flex flex-wrap items-center justify-center gap-2">
+          <button
+            id="emptySampleBtn"
+            type="button"
+            class="min-h-[44px] px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-xs transition"
+          >
+            サンプル例を入れる
+          </button>
+        </div>
+      </section>
+
+      <!-- 前日用意 Section -->
+      <section id="prevDaySection" class="hidden space-y-2.5">
+        <div class="flex items-center justify-between bg-indigo-50/90 border border-indigo-200/80 rounded-xl px-3.5 py-2">
+          <h2 class="text-sm font-bold text-indigo-900 flex items-center gap-1.5">
+            <svg class="w-4 h-4 text-indigo-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+            </svg>
+            <span>前日用意</span>
+          </h2>
+          <span id="prevDayCountBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-white text-indigo-700 border border-indigo-200">
+            0件
+          </span>
+        </div>
+        <div id="prevDayActiveList" class="space-y-2"></div>
+        <div id="prevDayCompletedList" class="space-y-2"></div>
+      </section>
+
+      <!-- 当日用意 Section -->
+      <section id="todaySection" class="hidden space-y-2.5">
+        <div class="flex items-center justify-between bg-amber-50/90 border border-amber-200/80 rounded-xl px-3.5 py-2">
+          <h2 class="text-sm font-bold text-amber-900 flex items-center gap-1.5">
+            <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+            <span>当日用意</span>
+          </h2>
+          <span id="todayCountBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-white text-amber-800 border border-amber-200">
+            0件
+          </span>
+        </div>
+        <div id="todayActiveList" class="space-y-2"></div>
+        <div id="todayCompletedList" class="space-y-2"></div>
+      </section>
+
+      <!-- フラット一覧 Section -->
+      <section id="flatListSection" class="hidden space-y-2">
+        <div id="flatActiveList" class="space-y-2"></div>
+        <div id="flatCompletedList" class="space-y-2"></div>
+      </section>
+    </main>
+
+    <!-- Bottom-Right Floating Action Button (FAB) -->
+    <div class="fixed bottom-5 right-4 sm:right-6 z-30 pb-safe">
+      <button
+        id="openAddModalBtn"
+        type="button"
+        class="min-h-[56px] px-5 rounded-full bg-brand-600 hover:bg-brand-700 active:scale-95 text-white font-bold text-base shadow-lg shadow-brand-600/30 transition flex items-center gap-2"
+        aria-label="新しいアイテムを追加"
+      >
+        <svg class="w-6 h-6 shrink-0" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+        </svg>
+        <span>追加</span>
+      </button>
+    </div>
+
+    <!-- Add Item Modal -->
+    <div id="addModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-xl overflow-hidden animate-pop">
+        <div class="px-5 pt-5 pb-4 border-b border-slate-100 flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-bold text-slate-800">アイテムを追加</h2>
+            <p class="text-xs text-slate-500 mt-0.5">前日用意か当日用意を選んで追加できます</p>
+          </div>
+          <button id="closeAddModalBtn" type="button" class="w-10 h-10 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center" aria-label="閉じる">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <form id="addItemForm" class="p-5 space-y-4">
+          <div>
+            <span class="block text-xs font-bold text-slate-600 mb-1.5">用意するタイミング</span>
+            <div class="grid grid-cols-2 gap-2" role="group" aria-label="用意するタイミング">
+              <button
+                id="selectTimingPrevBtn"
+                type="button"
+                class="min-h-[46px] px-3 py-2 rounded-xl border-2 text-sm font-bold transition flex items-center justify-center gap-1.5 border-indigo-500 bg-indigo-50 text-indigo-800"
+                aria-pressed="true"
+              >
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                </svg>
+                <span>前日用意</span>
+              </button>
+              <button
+                id="selectTimingTodayBtn"
+                type="button"
+                class="min-h-[46px] px-3 py-2 rounded-xl border-2 text-sm font-bold transition flex items-center justify-center gap-1.5 border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
+                aria-pressed="false"
+              >
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                </svg>
+                <span>当日用意</span>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label for="itemNameInput" class="block text-xs font-bold text-slate-600 mb-1">品名・やること</label>
+            <input
+              id="itemNameInput"
+              type="text"
+              required
+              placeholder="例：飲み物、モバイルバッテリー"
+              class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl bg-slate-50 focus:bg-white border border-slate-200 focus:border-brand-500 text-base text-slate-800 placeholder-slate-400 outline-none transition"
+            />
+          </div>
+
+          <div>
+            <label for="itemNoteInput" class="block text-xs font-bold text-slate-600 mb-1">数量・メモ（任意）</label>
+            <input
+              id="itemNoteInput"
+              type="text"
+              placeholder="例：2本、冷蔵庫に入れておく"
+              class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl bg-slate-50 focus:bg-white border border-slate-200 focus:border-brand-500 text-sm text-slate-800 placeholder-slate-400 outline-none transition"
+            />
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="itemAssigneeInput" class="block text-xs font-bold text-slate-600">担当（任意）</label>
+            <div class="relative">
+              <input
+                id="itemAssigneeInput"
+                type="text"
+                placeholder="未入力の場合は「未定」になります"
+                class="w-full min-h-[46px] pl-3.5 pr-20 py-2.5 rounded-xl bg-slate-50 focus:bg-white border border-slate-200 focus:border-brand-500 text-sm text-slate-800 placeholder-slate-400 outline-none transition"
+              />
+              <button
+                id="setUndecidedAssigneeBtn"
+                type="button"
+                class="absolute right-2 top-1/2 -translate-y-1/2 min-h-[32px] px-2.5 rounded-lg bg-slate-200/80 hover:bg-slate-300/80 text-[11px] font-bold text-slate-700 transition"
+                title="未定に設定"
+              >
+                未定にする
+              </button>
+            </div>
+            <div id="addAssigneeSuggestions" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5"></div>
+          </div>
+
+          <div class="flex items-center gap-2 pt-2">
+            <button
+              id="cancelAddModalBtn"
+              type="button"
+              class="flex-1 min-h-[46px] px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-bold transition"
+            >
+              キャンセル
+            </button>
+            <button
+              type="submit"
+              class="flex-1 min-h-[46px] px-4 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.98] text-white font-bold text-sm shadow-xs transition flex items-center justify-center gap-1.5"
+            >
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              <span>リストに追加</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Edit Item Modal -->
+    <div id="editModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-xl overflow-hidden animate-pop">
+        <div class="px-5 pt-5 pb-4 border-b border-slate-100 flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-bold text-slate-800">アイテムを編集</h2>
+            <p class="text-xs text-slate-500 mt-0.5">内容・用意タイミング・担当を変更できます</p>
+          </div>
+          <button id="closeEditModalBtn" type="button" class="w-10 h-10 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center" aria-label="閉じる">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <form id="editItemForm" class="p-5 space-y-4">
+          <input type="hidden" id="editItemId" />
+
+          <div>
+            <span class="block text-xs font-bold text-slate-600 mb-1.5">用意するタイミング</span>
+            <div class="grid grid-cols-2 gap-2">
+              <button
+                id="editTimingPrevBtn"
+                type="button"
+                class="min-h-[44px] px-3 py-2 rounded-xl border-2 text-sm font-bold transition flex items-center justify-center gap-1.5"
+              >
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                </svg>
+                <span>前日用意</span>
+              </button>
+              <button
+                id="editTimingTodayBtn"
+                type="button"
+                class="min-h-[44px] px-3 py-2 rounded-xl border-2 text-sm font-bold transition flex items-center justify-center gap-1.5"
+              >
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                </svg>
+                <span>当日用意</span>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label for="editItemNameInput" class="block text-xs font-bold text-slate-600 mb-1">品名・やること</label>
+            <input
+              id="editItemNameInput"
+              type="text"
+              required
+              class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl bg-slate-50 focus:bg-white border border-slate-200 focus:border-brand-500 text-base text-slate-800 outline-none transition"
+            />
+          </div>
+
+          <div>
+            <label for="editItemNoteInput" class="block text-xs font-bold text-slate-600 mb-1">数量・メモ（任意）</label>
+            <input
+              id="editItemNoteInput"
+              type="text"
+              placeholder="例：2本、冷蔵庫に入れておく"
+              class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl bg-slate-50 focus:bg-white border border-slate-200 focus:border-brand-500 text-sm text-slate-800 placeholder-slate-400 outline-none transition"
+            />
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="editItemAssigneeInput" class="block text-xs font-bold text-slate-600">担当（任意）</label>
+            <div class="relative">
+              <input
+                id="editItemAssigneeInput"
+                type="text"
+                placeholder="未入力の場合は「未定」になります"
+                class="w-full min-h-[46px] pl-3.5 pr-20 py-2.5 rounded-xl bg-slate-50 focus:bg-white border border-slate-200 focus:border-brand-500 text-sm text-slate-800 placeholder-slate-400 outline-none transition"
+              />
+              <button
+                id="editSetUndecidedBtn"
+                type="button"
+                class="absolute right-2 top-1/2 -translate-y-1/2 min-h-[32px] px-2.5 rounded-lg bg-slate-200/80 hover:bg-slate-300/80 text-[11px] font-bold text-slate-700 transition"
+              >
+                未定にする
+              </button>
+            </div>
+            <div id="editAssigneeSuggestions" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5"></div>
+          </div>
+
+          <div class="flex items-center gap-2 pt-2">
+            <button
+              id="cancelEditModalBtn"
+              type="button"
+              class="flex-1 min-h-[46px] px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-bold transition"
+            >
+              キャンセル
+            </button>
+            <button
+              type="submit"
+              class="flex-1 min-h-[46px] px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold shadow-xs transition"
+            >
+              保存する
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Custom Confirm Modal -->
+    <div id="confirmModal" class="hidden fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+      <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl overflow-hidden animate-pop">
+        <div class="p-5 space-y-2">
+          <h3 id="confirmTitle" class="text-base font-bold text-slate-800">確認</h3>
+          <p id="confirmMessage" class="text-sm text-slate-600 leading-relaxed"></p>
+        </div>
+        <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
+          <button
+            id="confirmCancelBtn"
+            type="button"
+            class="min-h-[42px] px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold transition"
+          >
+            キャンセル
+          </button>
+          <button
+            id="confirmOkBtn"
+            type="button"
+            class="min-h-[42px] px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition"
+          >
+            削除する
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Real-Time Sync Settings Modal -->
+    <div id="syncSettingsModal" class="hidden fixed inset-0 z-[65] bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-xl overflow-hidden animate-pop max-h-[92vh] flex flex-col">
+        <div class="px-5 pt-5 pb-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+          <div>
+            <h2 class="text-lg font-bold text-slate-800">リアルタイム同期の設定</h2>
+            <p id="syncModalStatusSummary" class="text-xs text-slate-500 mt-0.5">現在の同期状態を確認・設定できます</p>
+          </div>
+          <button id="closeSyncSettingsBtn" type="button" class="w-10 h-10 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center" aria-label="閉じる">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <form id="syncSettingsForm" class="p-5 space-y-3.5 overflow-y-auto">
+          <div class="rounded-xl bg-slate-50 border border-slate-200/90 p-3 text-xs text-slate-600 leading-relaxed space-y-1">
+            <p class="font-bold text-slate-700">Firestore リアルタイム同期</p>
+            <p>Firebase設定を入力して保存すると、同じ共有リストIDを使う端末間で追加・完了・編集・削除・リセットがリアルタイム同期されます。未設定やオフライン時もブラウザ内保存で動作します。</p>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="fbJsonInput" class="block text-xs font-bold text-slate-600">Firebase Config JSON（貼り付けで自動反映）</label>
+              <button
+                id="applyFbJsonBtn"
+                type="button"
+                class="text-[11px] font-bold text-brand-600 hover:text-brand-700 px-2 py-0.5 rounded-md hover:bg-brand-50 transition"
+              >
+                JSONを反映
+              </button>
+            </div>
+            <textarea
+              id="fbJsonInput"
+              rows="3"
+              placeholder='{"apiKey":"...","projectId":"...","appId":"..."}'
+              class="w-full p-2.5 rounded-xl bg-slate-50 focus:bg-white border border-slate-200 focus:border-brand-500 text-xs font-mono text-slate-800 placeholder-slate-400 outline-none transition resize-none"
+            ></textarea>
+          </div>
+
+          <div>
+            <label for="fbSharedListIdInput" class="block text-xs font-bold text-slate-600 mb-1">共有リストID（同期グループ識別子）</label>
+            <input
+              id="fbSharedListIdInput"
+              type="text"
+              placeholder="default-shared-list"
+              class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 focus:bg-white border border-slate-200 focus:border-brand-500 text-xs sm:text-sm text-slate-800 outline-none transition"
+            />
+          </div>
+
+          <div>
+            <label for="fbApiKeyInput" class="block text-xs font-bold text-slate-600 mb-1">apiKey</label>
+            <input
+              id="fbApiKeyInput"
+              type="text"
+              placeholder="AIzaSy..."
+              class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 focus:bg-white border border-slate-200 focus:border-brand-500 text-xs sm:text-sm text-slate-800 outline-none transition"
+            />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label for="fbProjectIdInput" class="block text-xs font-bold text-slate-600 mb-1">projectId</label>
+              <input
+                id="fbProjectIdInput"
+                type="text"
+                placeholder="my-shared-list-123"
+                class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 focus:bg-white border border-slate-200 focus:border-brand-500 text-xs sm:text-sm text-slate-800 outline-none transition"
+              />
+            </div>
+            <div>
+              <label for="fbAppIdInput" class="block text-xs font-bold text-slate-600 mb-1">appId</label>
+              <input
+                id="fbAppIdInput"
+                type="text"
+                placeholder="1:123456:web:abcdef"
+                class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 focus:bg-white border border-slate-200 focus:border-brand-500 text-xs sm:text-sm text-slate-800 outline-none transition"
+              />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label for="fbAuthDomainInput" class="block text-xs font-bold text-slate-600 mb-1">authDomain（任意）</label>
+              <input
+                id="fbAuthDomainInput"
+                type="text"
+                placeholder="xxx.firebaseapp.com"
+                class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 focus:bg-white border border-slate-200 focus:border-brand-500 text-xs sm:text-sm text-slate-800 outline-none transition"
+              />
+            </div>
+            <div>
+              <label for="fbStorageBucketInput" class="block text-xs font-bold text-slate-600 mb-1">storageBucket（任意）</label>
+              <input
+                id="fbStorageBucketInput"
+                type="text"
+                placeholder="xxx.appspot.com"
+                class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 focus:bg-white border border-slate-200 focus:border-brand-500 text-xs sm:text-sm text-slate-800 outline-none transition"
+              />
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 pt-2">
+            <button
+              id="disableSyncBtn"
+              type="button"
+              class="min-h-[44px] px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition"
+            >
+              同期を解除・クリア
+            </button>
+            <button
+              type="submit"
+              class="flex-1 min-h-[44px] px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold shadow-xs transition"
+            >
+              保存して同期を開始
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" role="status" aria-live="polite" class="pointer-events-none fixed top-20 left-1/2 -translate-x-1/2 z-[70] opacity-0 transition-all duration-200 -translate-y-2 max-w-[90vw]">
+      <div class="bg-slate-900/95 text-white px-4 py-2.5 rounded-2xl shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2">
+        <span id="toastIcon" class="flex items-center justify-center shrink-0"></span>
+        <span id="toastMessage">完了しました</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Storage and sync constants
+      const STORAGE_KEY = 'one_time_prep_shopping_list_v4';
+      const LEGACY_KEYS = ['one_time_prep_shopping_list_v3', 'one_time_prep_shopping_list_v2', 'one_time_prep_shopping_list_v1'];
+      const FB_CONFIG_STORAGE_KEY = 'one_time_prep_shopping_list_fb_config_v2';
+      const DEFAULT_SHARED_LIST_ID = 'default-shared-list';
+      const UNASSIGNED_LABEL = '未定';
+
+      // In-memory fallbacks when localStorage is unavailable or restricted
+      let memoryStorageFallback = null;
+      let memoryFbConfigFallback = null;
+
+      // Firestore real-time runtime state
+      let fbModulePromise = null;
+      let fbDb = null;
+      let fbAuth = null;
+      let fbUnsubscribe = null;
+      let permissionDeniedShown = false;
+      let isApplyingRemoteSnapshot = false;
+      let lastRemoteSyncAt = 0;
+
+      const syncStatus = {
+        mode: 'local', // 'connecting' | 'realtime' | 'offline' | 'local'
+        label: 'ローカル待機中',
+        detail: 'Firebase未設定のためブラウザ内保存で動作中'
+      };
+
+      // Inline SVG icon set (zero emojis anywhere in UI)
+      const ICONS = {
+        moon: '<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" /></svg>',
+        sun: '<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" /></svg>',
+        user: '<svg class="w-3.5 h-3.5 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>',
+        edit: '<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>',
+        trash: '<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>',
+        check: '<svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>',
+        undo: '<svg class="w-4 h-4 text-sky-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" /></svg>',
+        copy: '<svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" /></svg>',
+        share: '<svg class="w-4 h-4 text-indigo-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>',
+        warn: '<svg class="w-4 h-4 text-amber-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>',
+        info: '<svg class="w-4 h-4 text-sky-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>',
+        eye: '<svg class="w-4 h-4 text-slate-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>',
+        eyeOff: '<svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" /></svg>',
+        section: '<svg class="w-4 h-4 text-slate-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" /></svg>',
+        flat: '<svg class="w-4 h-4 text-slate-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16" /></svg>'
+      };
+
+      const TIMINGS = {
+        prev: {
+          id: 'prev',
+          label: '前日用意',
+          iconHtml: ICONS.moon,
+          badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200'
+        },
+        today: {
+          id: 'today',
+          label: '当日用意',
+          iconHtml: ICONS.sun,
+          badgeClass: 'bg-amber-50 text-amber-800 border-amber-200'
+        }
+      };
+
+      const state = {
+        items: [],
+        selectedTimingForAdd: 'prev',
+        filterTiming: 'ALL',
+        searchQuery: '',
+        showCompleted: true,
+        viewMode: 'section', // 'section' | 'flat'
+        editingTiming: 'prev'
+      };
+
+      let dom = {};
+      let confirmCallback = null;
+      let toastTimeout = null;
+
+      // Utility helpers
+      function generateId() {
+        return 'item_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+      }
+
+      function normalizeTiming(timing) {
+        return timing === 'today' ? 'today' : 'prev';
+      }
+
+      function normalizeAssignee(value) {
+        const trimmed = String(value || '').trim();
+        if (!trimmed || trimmed === UNASSIGNED_LABEL) return '';
+        return trimmed;
+      }
+
+      function getAssigneeLabel(assignee) {
+        const clean = normalizeAssignee(assignee);
+        return clean || UNASSIGNED_LABEL;
+      }
+
+      function sanitizeSharedListId(rawId) {
+        const cleaned = String(rawId || '').trim().replace(/[^a-zA-Z0-9_-]/g, '_');
+        return cleaned || DEFAULT_SHARED_LIST_ID;
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function showToast(message, iconHtml) {
+        if (!dom.toast || !dom.toastMessage || !dom.toastIcon) return;
+        dom.toastMessage.textContent = message;
+        dom.toastIcon.innerHTML = iconHtml || ICONS.check;
+        dom.toast.classList.remove('opacity-0', '-translate-y-2');
+        dom.toast.classList.add('opacity-100', 'translate-y-0');
+
+        if (toastTimeout) clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          dom.toast.classList.remove('opacity-100', 'translate-y-0');
+          dom.toast.classList.add('opacity-0', '-translate-y-2');
+        }, 2300);
+      }
+
+      // Safe localStorage + in-memory fallback helpers
+      function readStorageRaw() {
+        try {
+          const current = window.localStorage.getItem(STORAGE_KEY);
+          if (current !== null) return current;
+          for (let i = 0; i < LEGACY_KEYS.length; i += 1) {
+            const legacyVal = window.localStorage.getItem(LEGACY_KEYS[i]);
+            if (legacyVal !== null) return legacyVal;
+          }
+          return memoryStorageFallback;
+        } catch (_err) {
+          return memoryStorageFallback;
+        }
+      }
+
+      function writeStorageRaw(rawString) {
+        memoryStorageFallback = rawString;
+        try {
+          window.localStorage.setItem(STORAGE_KEY, rawString);
+        } catch (_err) {
+          // Fallback already updated in memoryStorageFallback
+        }
+      }
+
+      function sanitizeItemsArray(rawList) {
+        if (!Array.isArray(rawList)) return [];
+        return rawList
+          .map((item) => {
+            if (!item || typeof item !== 'object') return null;
+            const name = String(item.name || '').trim();
+            if (!name) return null;
+            return {
+              id: typeof item.id === 'string' && item.id ? item.id : generateId(),
+              name,
+              note: String(item.note || '').trim(),
+              assignee: normalizeAssignee(item.assignee),
+              timing: normalizeTiming(item.timing),
+              completed: Boolean(item.completed),
+              createdAt: typeof item.createdAt === 'number' ? item.createdAt : Date.now()
+            };
+          })
+          .filter(Boolean);
+      }
+
+      function loadItems() {
+        try {
+          const raw = readStorageRaw();
+          if (!raw) return [];
+          return sanitizeItemsArray(JSON.parse(raw));
+        } catch (err) {
+          console.error('Failed to load items:', err);
+          return [];
+        }
+      }
+
+      function saveItemsLocalOnly() {
+        try {
+          writeStorageRaw(JSON.stringify(state.items));
+        } catch (err) {
+          console.error('Failed to save items locally:', err);
+        }
+      }
+
+      function saveItems() {
+        saveItemsLocalOnly();
+      }
+
+      // Firebase sync configuration helpers
+      function readStoredFbConfig() {
+        try {
+          if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+            const parsedEnv = typeof __firebase_config === 'string'
+              ? JSON.parse(__firebase_config)
+              : __firebase_config;
+            if (parsedEnv && parsedEnv.apiKey && parsedEnv.projectId) {
+              return {
+                apiKey: String(parsedEnv.apiKey || '').trim(),
+                projectId: String(parsedEnv.projectId || '').trim(),
+                appId: String(parsedEnv.appId || '').trim(),
+                authDomain: String(parsedEnv.authDomain || '').trim(),
+                storageBucket: String(parsedEnv.storageBucket || '').trim(),
+                sharedListId: sanitizeSharedListId(
+                  typeof __app_id !== 'undefined' && __app_id ? __app_id : DEFAULT_SHARED_LIST_ID
+                )
+              };
+            }
+          }
+        } catch (_err) {
+          // Ignore injected config errors
+        }
+
+        try {
+          const raw = window.localStorage.getItem(FB_CONFIG_STORAGE_KEY) || memoryFbConfigFallback;
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== 'object') return null;
+          return {
+            apiKey: String(parsed.apiKey || '').trim(),
+            projectId: String(parsed.projectId || '').trim(),
+            appId: String(parsed.appId || '').trim(),
+            authDomain: String(parsed.authDomain || '').trim(),
+            storageBucket: String(parsed.storageBucket || '').trim(),
+            sharedListId: sanitizeSharedListId(parsed.sharedListId || DEFAULT_SHARED_LIST_ID)
+          };
+        } catch (_err) {
+          return null;
+        }
+      }
+
+      function writeStoredFbConfig(cfg) {
+        if (!cfg || !cfg.apiKey || !cfg.projectId) {
+          memoryFbConfigFallback = null;
+          try {
+            window.localStorage.removeItem(FB_CONFIG_STORAGE_KEY);
+          } catch (_err) {
+            // Ignore storage errors
+          }
+          return;
+        }
+        const normalized = {
+          apiKey: String(cfg.apiKey || '').trim(),
+          projectId: String(cfg.projectId || '').trim(),
+          appId: String(cfg.appId || '').trim(),
+          authDomain: String(cfg.authDomain || '').trim(),
+          storageBucket: String(cfg.storageBucket || '').trim(),
+          sharedListId: sanitizeSharedListId(cfg.sharedListId || DEFAULT_SHARED_LIST_ID)
+        };
+        const serialized = JSON.stringify(normalized);
+        memoryFbConfigFallback = serialized;
+        try {
+          window.localStorage.setItem(FB_CONFIG_STORAGE_KEY, serialized);
+        } catch (_err) {
+          // Ignore storage errors
+        }
+      }
+
+      function hasValidFirebaseConfig(cfg) {
+        return Boolean(cfg && cfg.apiKey && cfg.projectId);
+      }
+
+      function updateSyncStatusBadge(mode, label, detail) {
+        syncStatus.mode = mode;
+        syncStatus.label = label;
+        if (detail) syncStatus.detail = detail;
+
+        if (!dom.syncStatusText || !dom.syncStatusDot || !dom.syncStatusBadgeBtn) return;
+        dom.syncStatusText.textContent = syncStatus.label;
+
+        if (mode === 'realtime') {
+          dom.syncStatusDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse';
+          dom.syncStatusBadgeBtn.className = 'shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border transition bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100';
+        } else if (mode === 'connecting') {
+          dom.syncStatusDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping';
+          dom.syncStatusBadgeBtn.className = 'shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border transition bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100';
+        } else if (mode === 'offline') {
+          dom.syncStatusDot.className = 'w-1.5 h-1.5 rounded-full bg-rose-500';
+          dom.syncStatusBadgeBtn.className = 'shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border transition bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100';
+        } else {
+          dom.syncStatusDot.className = 'w-1.5 h-1.5 rounded-full bg-slate-400';
+          dom.syncStatusBadgeBtn.className = 'shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border transition bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200/70';
+        }
+      }
+
+      function getSharedCollectionPath(cfg) {
+        const listId = sanitizeSharedListId(cfg && cfg.sharedListId ? cfg.sharedListId : DEFAULT_SHARED_LIST_ID);
+        const appScope = cfg && cfg.appId
+          ? String(cfg.appId).replace(/[^a-zA-Z0-9_-]/g, '_')
+          : 'shared_prep_app';
+        return ['artifacts', appScope, 'public', 'data', 'list_' + listId];
+      }
+
+      function loadFirebaseSdks() {
+        if (fbModulePromise) return fbModulePromise;
+        fbModulePromise = Promise.all([
+          import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js'),
+          import('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js'),
+          import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js')
+        ]).then(([appMod, authMod, fsMod]) => ({
+          initializeApp: appMod.initializeApp,
+          getApps: appMod.getApps,
+          getAuth: authMod.getAuth,
+          signInAnonymously: authMod.signInAnonymously,
+          signInWithCustomToken: authMod.signInWithCustomToken,
+          getFirestore: fsMod.getFirestore,
+          collection: fsMod.collection,
+          doc: fsMod.doc,
+          setDoc: fsMod.setDoc,
+          deleteDoc: fsMod.deleteDoc,
+          writeBatch: fsMod.writeBatch,
+          onSnapshot: fsMod.onSnapshot
+        }));
+        return fbModulePromise;
+      }
+
+      function isPermissionDeniedError(err) {
+        if (!err) return false;
+        const code = String(err.code || '').toLowerCase();
+        const message = String(err.message || '').toLowerCase();
+        return code.includes('permission-denied') || message.includes('missing or insufficient permissions');
+      }
+
+      async function syncSingleItemToCloud(item) {
+        if (!fbDb || syncStatus.mode !== 'realtime' || isApplyingRemoteSnapshot || !item) return;
+        try {
+          const cfg = readStoredFbConfig();
+          if (!hasValidFirebaseConfig(cfg)) return;
+          const sdks = await loadFirebaseSdks();
+          const docRef = sdks.doc(fbDb, ...getSharedCollectionPath(cfg), item.id);
+          await sdks.setDoc(docRef, {
+            id: item.id,
+            name: item.name,
+            note: item.note || '',
+            assignee: item.assignee || '',
+            timing: normalizeTiming(item.timing),
+            completed: Boolean(item.completed),
+            createdAt: typeof item.createdAt === 'number' ? item.createdAt : Date.now(),
+            updatedAt: Date.now()
+          }, { merge: true });
+        } catch (err) {
+          if (isPermissionDeniedError(err)) {
+            updateSyncStatusBadge('local', '権限エラー（ローカル保存中）', 'Firestoreセキュリティルールで読み書き権限を許可してください');
+            return;
+          }
+          console.warn('Failed to sync item to Firestore:', err);
+          if (!navigator.onLine) {
+            updateSyncStatusBadge('offline', 'オフライン保存中', '通信復帰後に再同期されます');
+          }
+        }
+      }
+
+      async function deleteSingleItemFromCloud(itemId) {
+        if (!fbDb || syncStatus.mode !== 'realtime' || isApplyingRemoteSnapshot || !itemId) return;
+        try {
+          const cfg = readStoredFbConfig();
+          if (!hasValidFirebaseConfig(cfg)) return;
+          const sdks = await loadFirebaseSdks();
+          await sdks.deleteDoc(sdks.doc(fbDb, ...getSharedCollectionPath(cfg), itemId));
+        } catch (err) {
+          if (isPermissionDeniedError(err)) {
+            updateSyncStatusBadge('local', '権限エラー（ローカル保存中）', 'Firestoreセキュリティルールで読み書き権限を許可してください');
+            return;
+          }
+          console.warn('Failed to delete item from Firestore:', err);
+        }
+      }
+
+      async function replaceAllItemsInCloud(nextItems, previousItems) {
+        if (!fbDb || syncStatus.mode !== 'realtime' || isApplyingRemoteSnapshot) return;
+        try {
+          const cfg = readStoredFbConfig();
+          if (!hasValidFirebaseConfig(cfg)) return;
+          const sdks = await loadFirebaseSdks();
+          const pathParts = getSharedCollectionPath(cfg);
+          const batch = sdks.writeBatch(fbDb);
+
+          (previousItems || []).forEach((prev) => {
+            if (prev && prev.id) {
+              batch.delete(sdks.doc(fbDb, ...pathParts, prev.id));
+            }
+          });
+
+          (nextItems || []).forEach((item) => {
+            if (item && item.id) {
+              batch.set(sdks.doc(fbDb, ...pathParts, item.id), {
+                id: item.id,
+                name: item.name,
+                note: item.note || '',
+                assignee: item.assignee || '',
+                timing: normalizeTiming(item.timing),
+                completed: Boolean(item.completed),
+                createdAt: typeof item.createdAt === 'number' ? item.createdAt : Date.now(),
+                updatedAt: Date.now()
+              });
+            }
+          });
+
+          await batch.commit();
+        } catch (err) {
+          if (isPermissionDeniedError(err)) {
+            updateSyncStatusBadge('local', '権限エラー（ローカル保存中）', 'Firestoreセキュリティルールで読み書き権限を許可してください');
+            return;
+          }
+          console.warn('Failed to batch update Firestore:', err);
+        }
+      }
+
+      async function connectRealtimeFirestore(showFeedbackToast) {
+        if (typeof fbUnsubscribe === 'function') {
+          try { fbUnsubscribe(); } catch (_e) { /* ignore */ }
+          fbUnsubscribe = null;
+        }
+        permissionDeniedShown = false;
+
+        const cfg = readStoredFbConfig();
+        if (!hasValidFirebaseConfig(cfg)) {
+          fbDb = null;
+          fbAuth = null;
+          updateSyncStatusBadge(
+            navigator.onLine ? 'local' : 'offline',
+            navigator.onLine ? 'ローカル待機中' : 'オフライン',
+            'Firebase未設定のためブラウザ内保存で動作中'
+          );
+          return;
+        }
+
+        if (!navigator.onLine) {
+          updateSyncStatusBadge('offline', 'オフライン', 'オフライン状態でもローカル保存は利用できます');
+        } else {
+          updateSyncStatusBadge('connecting', '接続中...', `リストID: ${cfg.sharedListId}`);
+        }
+
+        try {
+          const sdks = await loadFirebaseSdks();
+          const appName = 'shared_shopping_prep_' + sanitizeSharedListId(cfg.sharedListId);
+          const existing = sdks.getApps().find((a) => a.name === appName);
+          const appInstance = existing || sdks.initializeApp({
+            apiKey: cfg.apiKey,
+            projectId: cfg.projectId,
+            ...(cfg.appId ? { appId: cfg.appId } : {}),
+            ...(cfg.authDomain ? { authDomain: cfg.authDomain } : {}),
+            ...(cfg.storageBucket ? { storageBucket: cfg.storageBucket } : {})
+          }, appName);
+
+          fbAuth = sdks.getAuth(appInstance);
+          if (!fbAuth.currentUser) {
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+              await sdks.signInWithCustomToken(fbAuth, __initial_auth_token);
+            } else {
+              try {
+                await sdks.signInAnonymously(fbAuth);
+              } catch (authErr) {
+                console.warn('Anonymous sign-in skipped or unavailable:', authErr);
+              }
+            }
+          }
+
+          fbDb = sdks.getFirestore(appInstance);
+          const colRef = sdks.collection(fbDb, ...getSharedCollectionPath(cfg));
+
+          fbUnsubscribe = sdks.onSnapshot(
+            colRef,
+            (snapshot) => {
+              isApplyingRemoteSnapshot = true;
+              try {
+                const remoteItems = [];
+                snapshot.forEach((docSnap) => {
+                  const data = docSnap.data();
+                  if (!data) return;
+                  const name = String(data.name || '').trim();
+                  if (!name) return;
+                  remoteItems.push({
+                    id: String(data.id || docSnap.id),
+                    name,
+                    note: String(data.note || '').trim(),
+                    assignee: normalizeAssignee(data.assignee),
+                    timing: normalizeTiming(data.timing),
+                    completed: Boolean(data.completed),
+                    createdAt: typeof data.createdAt === 'number' ? data.createdAt : Date.now()
+                  });
+                });
+
+                remoteItems.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+                if (remoteItems.length === 0 && state.items.length > 0 && lastRemoteSyncAt === 0) {
+                  lastRemoteSyncAt = Date.now();
+                  isApplyingRemoteSnapshot = false;
+                  replaceAllItemsInCloud(state.items, []);
+                } else {
+                  lastRemoteSyncAt = Date.now();
+                  state.items = remoteItems;
+                  saveItemsLocalOnly();
+                  renderAll();
+                }
+
+                updateSyncStatusBadge(
+                  'realtime',
+                  'リアルタイム同期中',
+                  `リストID: ${cfg.sharedListId} (${cfg.projectId})`
+                );
+              } finally {
+                isApplyingRemoteSnapshot = false;
+              }
+            },
+            (err) => {
+              if (typeof fbUnsubscribe === 'function') {
+                try { fbUnsubscribe(); } catch (_e) { /* ignore */ }
+                fbUnsubscribe = null;
+              }
+              if (isPermissionDeniedError(err)) {
+                updateSyncStatusBadge(
+                  'local',
+                  '権限エラー（ローカル保存中）',
+                  'Firestoreルールで読み書き権限が不足しています（ローカル保存で継続中）'
+                );
+                if (!permissionDeniedShown || showFeedbackToast) {
+                  permissionDeniedShown = true;
+                  showToast('Firestoreの権限不足のためローカル保存で動作中です（Firebaseルールを確認してください）', ICONS.warn);
+                }
+                return;
+              }
+              console.warn('Firestore onSnapshot warning:', err);
+              updateSyncStatusBadge(
+                navigator.onLine ? 'local' : 'offline',
+                navigator.onLine ? 'ローカル保存中' : 'オフライン',
+                '同期エラーのためローカル保存で継続中'
+              );
+              if (showFeedbackToast) {
+                showToast('リアルタイム接続に失敗したためローカル保存で動作中です', ICONS.warn);
+              }
+            }
+          );
+
+          updateSyncStatusBadge(
+            'realtime',
+            'リアルタイム同期中',
+            `リストID: ${cfg.sharedListId} (${cfg.projectId})`
+          );
+          if (showFeedbackToast) {
+            showToast(`リアルタイム同期を開始しました（ID: ${cfg.sharedListId}）`, ICONS.check);
+          }
+        } catch (err) {
+          if (isPermissionDeniedError(err)) {
+            updateSyncStatusBadge(
+              'local',
+              '権限エラー（ローカル保存中）',
+              'Firestoreルールで読み書き権限を許可してください'
+            );
+            if (showFeedbackToast) {
+              showToast('Firestoreの権限不足のためローカル保存で動作中です', ICONS.warn);
+            }
+            return;
+          }
+          console.warn('Firebase initialization warning:', err);
+          updateSyncStatusBadge(
+            navigator.onLine ? 'local' : 'offline',
+            navigator.onLine ? 'ローカル保存中' : 'オフライン',
+            'Firebase設定を確認してください'
+          );
+          if (showFeedbackToast) {
+            showToast('Firebase接続に失敗しました（ローカル保存は有効です）', ICONS.warn);
+          }
+        }
+      }
+
+      // Sync settings modal helpers
+      function parseFirebaseJsonInput(rawText) {
+        const trimmed = String(rawText || '').trim();
+        if (!trimmed) return null;
+        // Allow pasting `const firebaseConfig = { ... };` as well as pure JSON
+        const jsonCandidate = trimmed
+          .replace(/^(?:const|let|var)\s+[a-zA-Z0-9_$]+\s*=\s*/, '')
+          .replace(/;\s*$/, '')
+          .replace(/([{,]\s*)([a-zA-Z0-9_$-]+)\s*:/g, '$1"$2":')
+          .replace(/'/g, '"');
+        return JSON.parse(jsonCandidate);
+      }
+
+      function openSyncSettingsModal() {
+        if (!dom.syncSettingsModal) return;
+        const cfg = readStoredFbConfig() || {};
+        dom.fbJsonInput.value = '';
+        dom.fbSharedListIdInput.value = cfg.sharedListId || DEFAULT_SHARED_LIST_ID;
+        dom.fbApiKeyInput.value = cfg.apiKey || '';
+        dom.fbProjectIdInput.value = cfg.projectId || '';
+        dom.fbAppIdInput.value = cfg.appId || '';
+        dom.fbAuthDomainInput.value = cfg.authDomain || '';
+        dom.fbStorageBucketInput.value = cfg.storageBucket || '';
+        dom.syncModalStatusSummary.textContent = `${syncStatus.label} — ${syncStatus.detail}`;
+        dom.syncSettingsModal.classList.remove('hidden');
+      }
+
+      function closeSyncSettingsModal() {
+        if (!dom.syncSettingsModal) return;
+        dom.syncSettingsModal.classList.add('hidden');
+      }
+
+      // Known assignees history
+      function getKnownAssignees() {
+        const seen = new Set();
+        const result = [];
+        state.items.forEach((item) => {
+          const clean = normalizeAssignee(item.assignee);
+          if (clean && !seen.has(clean)) {
+            seen.add(clean);
+            result.push(clean);
+          }
+        });
+        return result;
+      }
+
+      function renderSuggestionChips(containerEl, onSelect, currentAssignee) {
+        if (!containerEl) return;
+        const known = getKnownAssignees();
+        if (known.length === 0) {
+          containerEl.innerHTML = '';
+          containerEl.classList.add('hidden');
+          return;
+        }
+        containerEl.classList.remove('hidden');
+        containerEl.innerHTML = `
+          <span class="text-[11px] text-slate-400 shrink-0">履歴:</span>
+          ${known.map((person) => {
+            const selected = currentAssignee === person;
+            return `
+              <button
+                type="button"
+                data-suggest-person="${escapeHtml(person)}"
+                class="min-h-[32px] px-2.5 rounded-full text-xs font-semibold shrink-0 transition border inline-flex items-center gap-1 ${
+                  selected
+                    ? 'bg-brand-600 text-white border-brand-600'
+                    : 'bg-slate-100 hover:bg-slate-200/80 text-slate-700 border-slate-200/80'
+                }"
+              >
+                ${ICONS.user}
+                <span>${escapeHtml(person)}</span>
+              </button>
+            `;
+          }).join('')}
+        `;
+
+        containerEl.querySelectorAll('[data-suggest-person]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const person = btn.getAttribute('data-suggest-person') || '';
+            if (typeof onSelect === 'function') onSelect(person);
+          });
+        });
+      }
+
+      // Confirm modal helpers
+      function openConfirm(title, message, onOk, okLabel) {
+        dom.confirmTitle.textContent = title;
+        dom.confirmMessage.textContent = message;
+        dom.confirmOkBtn.textContent = okLabel || '削除する';
+        confirmCallback = onOk;
+        dom.confirmModal.classList.remove('hidden');
+      }
+
+      function closeConfirm() {
+        dom.confirmModal.classList.add('hidden');
+        confirmCallback = null;
+      }
+
+      // Add / Edit modal helpers
+      function updateAddTimingUI() {
+        const isPrev = state.selectedTimingForAdd === 'prev';
+        dom.selectTimingPrevBtn.setAttribute('aria-pressed', String(isPrev));
+        dom.selectTimingTodayBtn.setAttribute('aria-pressed', String(!isPrev));
+
+        dom.selectTimingPrevBtn.className = isPrev
+          ? 'min-h-[46px] px-3 py-2 rounded-xl border-2 text-sm font-bold transition flex items-center justify-center gap-1.5 border-indigo-500 bg-indigo-50 text-indigo-800'
+          : 'min-h-[46px] px-3 py-2 rounded-xl border-2 text-sm font-bold transition flex items-center justify-center gap-1.5 border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100';
+
+        dom.selectTimingTodayBtn.className = !isPrev
+          ? 'min-h-[46px] px-3 py-2 rounded-xl border-2 text-sm font-bold transition flex items-center justify-center gap-1.5 border-amber-500 bg-amber-50 text-amber-900'
+          : 'min-h-[46px] px-3 py-2 rounded-xl border-2 text-sm font-bold transition flex items-center justify-center gap-1.5 border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100';
+      }
+
+      function updateEditTimingUI() {
+        const isPrev = state.editingTiming === 'prev';
+        dom.editTimingPrevBtn.className = isPrev
+          ? 'min-h-[44px] px-3 py-2 rounded-xl border-2 text-sm font-bold transition flex items-center justify-center gap-1.5 border-indigo-500 bg-indigo-50 text-indigo-800'
+          : 'min-h-[44px] px-3 py-2 rounded-xl border-2 text-sm font-bold transition flex items-center justify-center gap-1.5 border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100';
+
+        dom.editTimingTodayBtn.className = !isPrev
+          ? 'min-h-[44px] px-3 py-2 rounded-xl border-2 text-sm font-bold transition flex items-center justify-center gap-1.5 border-amber-500 bg-amber-50 text-amber-900'
+          : 'min-h-[44px] px-3 py-2 rounded-xl border-2 text-sm font-bold transition flex items-center justify-center gap-1.5 border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100';
+      }
+
+      function openAddModal() {
+        if (!dom.addModal) return;
+        if (state.filterTiming === 'prev' || state.filterTiming === 'today') {
+          state.selectedTimingForAdd = state.filterTiming;
+        }
+        updateAddTimingUI();
+        const currentAssignee = normalizeAssignee(dom.itemAssigneeInput.value);
+        const onPickAddAssignee = (person) => {
+          dom.itemAssigneeInput.value = person;
+          renderSuggestionChips(dom.addAssigneeSuggestions, onPickAddAssignee, person);
+        };
+        renderSuggestionChips(dom.addAssigneeSuggestions, onPickAddAssignee, currentAssignee);
+        dom.addModal.classList.remove('hidden');
+        dom.itemNameInput.focus();
+      }
+
+      function closeAddModal() {
+        if (!dom.addModal) return;
+        dom.addModal.classList.add('hidden');
+      }
+
+      function openEditModal(itemId) {
+        const target = state.items.find((i) => i.id === itemId);
+        if (!target || !dom.editModal) return;
+
+        dom.editItemId.value = target.id;
+        dom.editItemNameInput.value = target.name;
+        dom.editItemNoteInput.value = target.note || '';
+        dom.editItemAssigneeInput.value = target.assignee || '';
+        state.editingTiming = normalizeTiming(target.timing);
+        updateEditTimingUI();
+
+        const onPickEditAssignee = (person) => {
+          dom.editItemAssigneeInput.value = person;
+          renderSuggestionChips(dom.editAssigneeSuggestions, onPickEditAssignee, person);
+        };
+        renderSuggestionChips(dom.editAssigneeSuggestions, onPickEditAssignee, target.assignee || '');
+
+        dom.editModal.classList.remove('hidden');
+        dom.editItemNameInput.focus();
+      }
+
+      function closeEditModal() {
+        if (!dom.editModal) return;
+        dom.editModal.classList.add('hidden');
+        dom.editItemId.value = '';
+      }
+
+      // CRUD actions
+      function addItem(name, note, timing, assignee) {
+        const trimmedName = String(name || '').trim();
+        if (!trimmedName) {
+          showToast('品名や用意するものを入力してください', ICONS.warn);
+          return false;
+        }
+        const safeTiming = normalizeTiming(timing);
+        const item = {
+          id: generateId(),
+          name: trimmedName,
+          note: String(note || '').trim(),
+          assignee: normalizeAssignee(assignee),
+          timing: safeTiming,
+          completed: false,
+          createdAt: Date.now()
+        };
+        state.items.unshift(item);
+        saveItems();
+        renderAll();
+        syncSingleItemToCloud(item);
+        showToast(`「${trimmedName}」を${TIMINGS[safeTiming].label}に追加しました`, ICONS.check);
+        return true;
+      }
+
+      function saveEditedItem(e) {
+        e.preventDefault();
+        const id = dom.editItemId.value;
+        const target = state.items.find((i) => i.id === id);
+        if (!target) {
+          closeEditModal();
+          return;
+        }
+        const name = dom.editItemNameInput.value.trim();
+        if (!name) {
+          showToast('品名や用意するものを入力してください', ICONS.warn);
+          dom.editItemNameInput.focus();
+          return;
+        }
+        target.name = name;
+        target.note = dom.editItemNoteInput.value.trim();
+        target.assignee = normalizeAssignee(dom.editItemAssigneeInput.value);
+        target.timing = normalizeTiming(state.editingTiming);
+
+        saveItems();
+        closeEditModal();
+        renderAll();
+        syncSingleItemToCloud(target);
+        showToast(`「${target.name}」を更新しました`, ICONS.check);
+      }
+
+      function toggleItemCompleted(itemId) {
+        const target = state.items.find((i) => i.id === itemId);
+        if (!target) return;
+        target.completed = !target.completed;
+        saveItems();
+        renderAll();
+        syncSingleItemToCloud(target);
+        showToast(
+          target.completed ? `「${target.name}」を完了にしました` : `「${target.name}」を未完了に戻しました`,
+          target.completed ? ICONS.check : ICONS.undo
+        );
+      }
+
+      function deleteItem(itemId) {
+        const target = state.items.find((i) => i.id === itemId);
+        if (!target) return;
+        state.items = state.items.filter((i) => i.id !== itemId);
+        saveItems();
+        renderAll();
+        deleteSingleItemFromCloud(itemId);
+        showToast(`「${target.name}」を削除しました`, ICONS.info);
+      }
+
+      function clearCompletedItems() {
+        const completedList = state.items.filter((i) => i.completed);
+        const count = completedList.length;
+        if (count === 0) {
+          showToast('完了済みのアイテムはありません', ICONS.info);
+          return;
+        }
+        openConfirm(
+          '完了済みをまとめて削除',
+          `完了済みの ${count} 件を削除しますか？`,
+          () => {
+            state.items = state.items.filter((i) => !i.completed);
+            saveItems();
+            renderAll();
+            completedList.forEach((doneItem) => {
+              if (doneItem && doneItem.id) {
+                deleteSingleItemFromCloud(doneItem.id);
+              }
+            });
+            showToast(`完了済み ${count} 件を削除しました`, ICONS.info);
+          }
+        );
+      }
+
+      function resetAllItems() {
+        if (state.items.length === 0) return;
+        const previousSnapshot = state.items.slice();
+        openConfirm(
+          'リストを全削除・リセット',
+          `登録されている ${state.items.length} 件のアイテムをすべて削除してリセットしますか？`,
+          () => {
+            state.items = [];
+            saveItems();
+            renderAll();
+            replaceAllItemsInCloud([], previousSnapshot);
+            showToast('リストをリセットしました', ICONS.info);
+          },
+          '全削除する'
+        );
+      }
+
+      // Rendering helpers
+      function updateToolbarUI() {
+        dom.viewModeIcon.innerHTML = state.viewMode === 'section' ? ICONS.section : ICONS.flat;
+        dom.viewModeLabel.textContent = state.viewMode === 'section' ? '区分別' : '一覧';
+
+        dom.timingFilterBar.querySelectorAll('[data-filter-timing]').forEach((btn) => {
+          const val = btn.getAttribute('data-filter-timing');
+          const active = val === state.filterTiming;
+          btn.className = active
+            ? 'min-h-[38px] px-2.5 rounded-lg text-xs font-bold transition bg-white text-slate-800 shadow-2xs flex items-center justify-center gap-1.5'
+            : 'min-h-[38px] px-2.5 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-800 flex items-center justify-center gap-1.5';
+        });
+
+        dom.completedVisibilityIcon.innerHTML = state.showCompleted ? ICONS.eye : ICONS.eyeOff;
+        dom.completedVisibilityLabel.textContent = state.showCompleted ? '完了を表示' : '完了を隠す';
+      }
+
+      /**
+       * Strict 3-line item card with single-line rows (no excessive wrapping):
+       * Line 1: completion checkbox + item name + optional quantity/note inline
+       * Line 2: assignee ('担当: ○○' or '担当: 未定') + timing badge ('前日用意' or '当日用意')
+       * Line 3: edit button (pencil SVG) + delete button (trash SVG) side by side
+       */
+      function renderItemCard(item) {
+        const isDone = Boolean(item.completed);
+        const timingInfo = TIMINGS[normalizeTiming(item.timing)];
+        const assigneeText = getAssigneeLabel(item.assignee);
+
+        return `
+          <div class="bg-white rounded-2xl border ${isDone ? 'border-slate-200/70 bg-slate-50/80 opacity-75' : 'border-slate-200/90 shadow-2xs'} px-3 py-2.5 flex flex-col gap-1.5">
+            <!-- Line 1: checkbox + name + optional note -->
+            <div class="flex items-center gap-2 min-w-0 whitespace-nowrap">
+              <button
+                type="button"
+                data-toggle-id="${escapeHtml(item.id)}"
+                class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition active:scale-90 ${
+                  isDone
+                    ? 'bg-brand-600 text-white shadow-2xs'
+                    : 'bg-slate-100 hover:bg-brand-50 text-transparent border-2 border-slate-300 hover:border-brand-500'
+                }"
+                aria-label="${isDone ? escapeHtml(item.name) + 'を未完了に戻す' : escapeHtml(item.name) + 'を完了にする'}"
+                aria-pressed="${isDone}"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+              </button>
+              <span
+                data-toggle-id="${escapeHtml(item.id)}"
+                class="text-[15px] font-bold truncate cursor-pointer ${
+                  isDone ? 'line-through text-slate-400 font-medium' : 'text-slate-800'
+                }"
+              >
+                ${escapeHtml(item.name)}
+              </span>
+              ${
+                item.note
+                  ? `<span class="text-xs font-medium truncate px-2 py-0.5 rounded-md shrink-0 max-w-[42%] ${
+                      isDone ? 'bg-slate-100 text-slate-400' : 'bg-slate-100 text-slate-600'
+                    }">${escapeHtml(item.note)}</span>`
+                  : ''
+              }
+            </div>
+
+            <!-- Line 2: assignee + timing badge -->
+            <div class="flex items-center justify-between gap-2 text-xs min-w-0 whitespace-nowrap">
+              <span class="truncate font-semibold inline-flex items-center gap-1 ${isDone ? 'text-slate-400' : 'text-slate-700'}">
+                ${ICONS.user}
+                <span>担当: ${escapeHtml(assigneeText)}</span>
+              </span>
+              <span class="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-bold ${
+                isDone ? 'bg-slate-100 text-slate-400 border-slate-200' : timingInfo.badgeClass
+              }">
+                ${timingInfo.iconHtml}
+                <span>${timingInfo.label}</span>
+              </span>
+            </div>
+
+            <!-- Line 3: edit button + delete button aligned to the right -->
+            <div class="flex items-center justify-end gap-1.5 whitespace-nowrap">
+              <button
+                type="button"
+                data-edit-id="${escapeHtml(item.id)}"
+                class="w-9 h-9 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 active:scale-95 text-slate-700 flex items-center justify-center transition"
+                aria-label="${escapeHtml(item.name)}を編集"
+                title="編集"
+              >
+                ${ICONS.edit}
+              </button>
+              <button
+                type="button"
+                data-delete-id="${escapeHtml(item.id)}"
+                class="w-9 h-9 rounded-lg border border-rose-200/80 bg-rose-50/70 hover:bg-rose-100 active:scale-95 text-rose-600 flex items-center justify-center transition"
+                aria-label="${escapeHtml(item.name)}を削除"
+                title="削除"
+              >
+                ${ICONS.trash}
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      function attachCardListeners() {
+        document.querySelectorAll('[data-toggle-id]').forEach((el) => {
+          el.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const id = el.getAttribute('data-toggle-id');
+            if (id) toggleItemCompleted(id);
+          });
+        });
+
+        document.querySelectorAll('[data-edit-id]').forEach((el) => {
+          el.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const id = el.getAttribute('data-edit-id');
+            if (id) openEditModal(id);
+          });
+        });
+
+        document.querySelectorAll('[data-delete-id]').forEach((el) => {
+          el.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const id = el.getAttribute('data-delete-id');
+            if (id) deleteItem(id);
+          });
+        });
+      }
+
+      function renderAll() {
+        updateAddTimingUI();
+        updateEditTimingUI();
+        updateToolbarUI();
+
+        const remainingTotal = state.items.filter((i) => !i.completed).length;
+        const completedTotal = state.items.filter((i) => i.completed).length;
+        dom.remainingCount.textContent = String(remainingTotal);
+        dom.completedCount.textContent = String(completedTotal);
+        dom.summaryBar.classList.toggle('hidden', state.items.length === 0);
+
+        const q = state.searchQuery.trim().toLowerCase();
+        const filtered = state.items.filter((item) => {
+          if (state.filterTiming !== 'ALL' && item.timing !== state.filterTiming) {
+            return false;
+          }
+          if (!state.showCompleted && item.completed) {
+            return false;
+          }
+          if (!q) return true;
+          const matchName = item.name.toLowerCase().includes(q);
+          const matchNote = (item.note || '').toLowerCase().includes(q);
+          const matchAssignee = getAssigneeLabel(item.assignee).toLowerCase().includes(q);
+          return matchName || matchNote || matchAssignee;
+        });
+
+        if (state.items.length === 0) {
+          dom.emptyStateGuide.classList.remove('hidden');
+          dom.emptyStateTitle.textContent = 'リストはまだ空です';
+          dom.emptyStateDesc.textContent = '右下の「追加」ボタンから「前日用意」または「当日用意」を選んでアイテムを追加しましょう。';
+          dom.emptySampleBtn.classList.remove('hidden');
+          dom.prevDaySection.classList.add('hidden');
+          dom.todaySection.classList.add('hidden');
+          dom.flatListSection.classList.add('hidden');
+          return;
+        }
+
+        if (filtered.length === 0) {
+          dom.emptyStateGuide.classList.remove('hidden');
+          dom.emptyStateTitle.textContent = '表示できるアイテムがありません';
+          dom.emptyStateDesc.textContent = '絞り込み条件や検索ワード、完了済みの表示設定を変更してみてください。';
+          dom.emptySampleBtn.classList.add('hidden');
+          dom.prevDaySection.classList.add('hidden');
+          dom.todaySection.classList.add('hidden');
+          dom.flatListSection.classList.add('hidden');
+          return;
+        }
+
+        dom.emptyStateGuide.classList.add('hidden');
+
+        if (state.viewMode === 'flat') {
+          dom.prevDaySection.classList.add('hidden');
+          dom.todaySection.classList.add('hidden');
+          dom.flatListSection.classList.remove('hidden');
+
+          const activeFlat = filtered.filter((i) => !i.completed);
+          const doneFlat = filtered.filter((i) => i.completed);
+
+          dom.flatActiveList.innerHTML = activeFlat.length > 0
+            ? activeFlat.map(renderItemCard).join('')
+            : '<div class="rounded-xl border border-dashed border-slate-200 bg-white p-3 text-center text-xs text-slate-500">未完了のアイテムはありません</div>';
+
+          dom.flatCompletedList.innerHTML = state.showCompleted && doneFlat.length > 0
+            ? doneFlat.map(renderItemCard).join('')
+            : '';
+        } else {
+          dom.flatListSection.classList.add('hidden');
+
+          const prevFiltered = filtered.filter((i) => i.timing === 'prev');
+          const showPrev = state.filterTiming === 'ALL' || state.filterTiming === 'prev';
+          dom.prevDaySection.classList.toggle('hidden', !showPrev);
+          if (showPrev) {
+            const prevActive = prevFiltered.filter((i) => !i.completed);
+            const prevDone = prevFiltered.filter((i) => i.completed);
+            dom.prevDayCountBadge.textContent = `残り ${prevActive.length} / ${prevFiltered.length}件`;
+            dom.prevDayActiveList.innerHTML = prevActive.length > 0
+              ? prevActive.map(renderItemCard).join('')
+              : '<div class="rounded-xl border border-dashed border-indigo-200 bg-indigo-50/40 p-3 text-center text-xs text-indigo-700">前日用意の未完了アイテムはありません</div>';
+            dom.prevDayCompletedList.innerHTML = state.showCompleted && prevDone.length > 0
+              ? prevDone.map(renderItemCard).join('')
+              : '';
+          }
+
+          const todayFiltered = filtered.filter((i) => i.timing === 'today');
+          const showToday = state.filterTiming === 'ALL' || state.filterTiming === 'today';
+          dom.todaySection.classList.toggle('hidden', !showToday);
+          if (showToday) {
+            const todayActive = todayFiltered.filter((i) => !i.completed);
+            const todayDone = todayFiltered.filter((i) => i.completed);
+            dom.todayCountBadge.textContent = `残り ${todayActive.length} / ${todayFiltered.length}件`;
+            dom.todayActiveList.innerHTML = todayActive.length > 0
+              ? todayActive.map(renderItemCard).join('')
+              : '<div class="rounded-xl border border-dashed border-amber-200 bg-amber-50/40 p-3 text-center text-xs text-amber-800">当日用意の未完了アイテムはありません</div>';
+            dom.todayCompletedList.innerHTML = state.showCompleted && todayDone.length > 0
+              ? todayDone.map(renderItemCard).join('')
+              : '';
+          }
+        }
+
+        attachCardListeners();
+      }
+
+      function collectDomRefs() {
+        const ids = [
+          'toggleViewModeBtn', 'viewModeIcon', 'viewModeLabel',
+          'syncStatusBadgeBtn', 'syncStatusDot', 'syncStatusText',
+          'searchInput', 'clearSearchBtn',
+          'toggleCompletedVisibilityBtn', 'completedVisibilityIcon', 'completedVisibilityLabel',
+          'timingFilterBar',
+          'openAddModalBtn', 'addModal', 'closeAddModalBtn', 'cancelAddModalBtn', 'addItemForm',
+          'selectTimingPrevBtn', 'selectTimingTodayBtn',
+          'itemNameInput', 'itemNoteInput', 'itemAssigneeInput', 'setUndecidedAssigneeBtn',
+          'addAssigneeSuggestions',
+          'summaryBar', 'remainingCount', 'completedCount', 'clearCompletedBtn', 'resetAllListBtn',
+          'emptyStateGuide', 'emptyStateTitle', 'emptyStateDesc', 'emptySampleBtn',
+          'prevDaySection', 'prevDayCountBadge', 'prevDayActiveList', 'prevDayCompletedList',
+          'todaySection', 'todayCountBadge', 'todayActiveList', 'todayCompletedList',
+          'flatListSection', 'flatActiveList', 'flatCompletedList',
+          'editModal', 'closeEditModalBtn', 'cancelEditModalBtn', 'editItemForm', 'editItemId',
+          'editTimingPrevBtn', 'editTimingTodayBtn',
+          'editItemNameInput', 'editItemNoteInput', 'editItemAssigneeInput', 'editSetUndecidedBtn',
+          'editAssigneeSuggestions',
+          'confirmModal', 'confirmTitle', 'confirmMessage', 'confirmCancelBtn', 'confirmOkBtn',
+          'syncSettingsModal', 'syncModalStatusSummary', 'closeSyncSettingsBtn',
+          'syncSettingsForm', 'fbJsonInput', 'applyFbJsonBtn', 'fbSharedListIdInput',
+          'fbApiKeyInput', 'fbProjectIdInput', 'fbAppIdInput', 'fbAuthDomainInput',
+          'fbStorageBucketInput', 'disableSyncBtn',
+          'toast', 'toastIcon', 'toastMessage'
+        ];
+        const refs = {};
+        ids.forEach((id) => {
+          refs[id] = document.getElementById(id);
+        });
+        return refs;
+      }
+
+      function bindEvents() {
+        // View mode toggle ('区分別' / '一覧')
+        dom.toggleViewModeBtn.addEventListener('click', () => {
+          state.viewMode = state.viewMode === 'section' ? 'flat' : 'section';
+          renderAll();
+          showToast(
+            state.viewMode === 'section' ? '前日・当日で区分表示します' : '一覧表示に切り替えました',
+            state.viewMode === 'section' ? ICONS.section : ICONS.flat
+          );
+        });
+
+        // Sync status badge & real-time sync settings modal
+        dom.syncStatusBadgeBtn.addEventListener('click', openSyncSettingsModal);
+        dom.closeSyncSettingsBtn.addEventListener('click', closeSyncSettingsModal);
+        dom.syncSettingsModal.addEventListener('click', (e) => {
+          if (e.target === dom.syncSettingsModal) closeSyncSettingsModal();
+        });
+
+        dom.applyFbJsonBtn.addEventListener('click', () => {
+          try {
+            const parsed = parseFirebaseJsonInput(dom.fbJsonInput.value);
+            if (!parsed || typeof parsed !== 'object') {
+              showToast('JSONオブジェクトを入力してください', ICONS.warn);
+              return;
+            }
+            if (parsed.apiKey) dom.fbApiKeyInput.value = String(parsed.apiKey).trim();
+            if (parsed.projectId) dom.fbProjectIdInput.value = String(parsed.projectId).trim();
+            if (parsed.appId) dom.fbAppIdInput.value = String(parsed.appId).trim();
+            if (parsed.authDomain) dom.fbAuthDomainInput.value = String(parsed.authDomain).trim();
+            if (parsed.storageBucket) dom.fbStorageBucketInput.value = String(parsed.storageBucket).trim();
+            if (parsed.sharedListId) dom.fbSharedListIdInput.value = sanitizeSharedListId(parsed.sharedListId);
+            showToast('JSONから各項目を反映しました', ICONS.check);
+          } catch (_err) {
+            showToast('JSONの形式を正しく入力してください', ICONS.warn);
+          }
+        });
+
+        dom.disableSyncBtn.addEventListener('click', () => {
+          writeStoredFbConfig(null);
+          dom.fbJsonInput.value = '';
+          dom.fbSharedListIdInput.value = DEFAULT_SHARED_LIST_ID;
+          dom.fbApiKeyInput.value = '';
+          dom.fbProjectIdInput.value = '';
+          dom.fbAppIdInput.value = '';
+          dom.fbAuthDomainInput.value = '';
+          dom.fbStorageBucketInput.value = '';
+          lastRemoteSyncAt = 0;
+          closeSyncSettingsModal();
+          connectRealtimeFirestore(false);
+          showToast('リアルタイム同期を解除し、ローカル保存に戻しました', ICONS.info);
+        });
+
+        dom.syncSettingsForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          let apiKey = dom.fbApiKeyInput.value.trim();
+          let projectId = dom.fbProjectIdInput.value.trim();
+          let appId = dom.fbAppIdInput.value.trim();
+          let authDomain = dom.fbAuthDomainInput.value.trim();
+          let storageBucket = dom.fbStorageBucketInput.value.trim();
+          const sharedListId = sanitizeSharedListId(dom.fbSharedListIdInput.value);
+
+          if ((!apiKey || !projectId) && dom.fbJsonInput.value.trim()) {
+            try {
+              const parsed = parseFirebaseJsonInput(dom.fbJsonInput.value);
+              if (parsed && typeof parsed === 'object') {
+                apiKey = apiKey || String(parsed.apiKey || '').trim();
+                projectId = projectId || String(parsed.projectId || '').trim();
+                appId = appId || String(parsed.appId || '').trim();
+                authDomain = authDomain || String(parsed.authDomain || '').trim();
+                storageBucket = storageBucket || String(parsed.storageBucket || '').trim();
+              }
+            } catch (_err) {
+              // Handled by required check below
+            }
+          }
+
+          if (!apiKey || !projectId) {
+            showToast('apiKey と projectId を入力してください', ICONS.warn);
+            return;
+          }
+
+          writeStoredFbConfig({
+            apiKey,
+            projectId,
+            appId,
+            authDomain,
+            storageBucket,
+            sharedListId
+          });
+          lastRemoteSyncAt = 0;
+          closeSyncSettingsModal();
+          connectRealtimeFirestore(true);
+        });
+
+        window.addEventListener('online', () => {
+          const cfg = readStoredFbConfig();
+          if (hasValidFirebaseConfig(cfg)) {
+            connectRealtimeFirestore(false);
+          } else {
+            updateSyncStatusBadge('local', 'ローカル待機中', 'Firebase未設定のためブラウザ内保存で動作中');
+          }
+        });
+
+        window.addEventListener('offline', () => {
+          updateSyncStatusBadge('offline', 'オフライン', 'オフライン状態でもローカル保存は利用できます');
+        });
+
+        // Add Item Modal
+        dom.openAddModalBtn.addEventListener('click', openAddModal);
+        dom.closeAddModalBtn.addEventListener('click', closeAddModal);
+        dom.cancelAddModalBtn.addEventListener('click', closeAddModal);
+        dom.addModal.addEventListener('click', (e) => {
+          if (e.target === dom.addModal) closeAddModal();
+        });
+
+        dom.selectTimingPrevBtn.addEventListener('click', () => {
+          state.selectedTimingForAdd = 'prev';
+          updateAddTimingUI();
+        });
+        dom.selectTimingTodayBtn.addEventListener('click', () => {
+          state.selectedTimingForAdd = 'today';
+          updateAddTimingUI();
+        });
+
+        dom.setUndecidedAssigneeBtn.addEventListener('click', () => {
+          dom.itemAssigneeInput.value = '';
+          const onPick = (person) => {
+            dom.itemAssigneeInput.value = person;
+            renderSuggestionChips(dom.addAssigneeSuggestions, onPick, person);
+          };
+          renderSuggestionChips(dom.addAssigneeSuggestions, onPick, '');
+          showToast('担当を「未定」にしました', ICONS.info);
+        });
+
+        dom.itemAssigneeInput.addEventListener('input', () => {
+          const current = normalizeAssignee(dom.itemAssigneeInput.value);
+          const onPick = (person) => {
+            dom.itemAssigneeInput.value = person;
+            renderSuggestionChips(dom.addAssigneeSuggestions, onPick, person);
+          };
+          renderSuggestionChips(dom.addAssigneeSuggestions, onPick, current);
+        });
+
+        dom.addItemForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const ok = addItem(
+            dom.itemNameInput.value,
+            dom.itemNoteInput.value,
+            state.selectedTimingForAdd,
+            dom.itemAssigneeInput.value
+          );
+          if (ok) {
+            dom.itemNameInput.value = '';
+            dom.itemNoteInput.value = '';
+            closeAddModal();
+          }
+        });
+
+        // Edit Item Modal
+        dom.editTimingPrevBtn.addEventListener('click', () => {
+          state.editingTiming = 'prev';
+          updateEditTimingUI();
+        });
+        dom.editTimingTodayBtn.addEventListener('click', () => {
+          state.editingTiming = 'today';
+          updateEditTimingUI();
+        });
+        dom.editSetUndecidedBtn.addEventListener('click', () => {
+          dom.editItemAssigneeInput.value = '';
+          const onPick = (person) => {
+            dom.editItemAssigneeInput.value = person;
+            renderSuggestionChips(dom.editAssigneeSuggestions, onPick, person);
+          };
+          renderSuggestionChips(dom.editAssigneeSuggestions, onPick, '');
+        });
+        dom.closeEditModalBtn.addEventListener('click', closeEditModal);
+        dom.cancelEditModalBtn.addEventListener('click', closeEditModal);
+        dom.editModal.addEventListener('click', (e) => {
+          if (e.target === dom.editModal) closeEditModal();
+        });
+        dom.editItemForm.addEventListener('submit', saveEditedItem);
+
+        // Search, timing filter tabs & completed toggle
+        dom.searchInput.addEventListener('input', () => {
+          state.searchQuery = dom.searchInput.value;
+          dom.clearSearchBtn.classList.toggle('hidden', !state.searchQuery.trim());
+          renderAll();
+        });
+
+        dom.clearSearchBtn.addEventListener('click', () => {
+          dom.searchInput.value = '';
+          state.searchQuery = '';
+          dom.clearSearchBtn.classList.add('hidden');
+          renderAll();
+        });
+
+        dom.timingFilterBar.querySelectorAll('[data-filter-timing]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const val = btn.getAttribute('data-filter-timing');
+            state.filterTiming = val === 'prev' || val === 'today' ? val : 'ALL';
+            renderAll();
+          });
+        });
+
+        dom.toggleCompletedVisibilityBtn.addEventListener('click', () => {
+          state.showCompleted = !state.showCompleted;
+          renderAll();
+          showToast(
+            state.showCompleted ? '完了済みを表示します' : '完了済みを隠しました',
+            state.showCompleted ? ICONS.eye : ICONS.eyeOff
+          );
+        });
+
+        // Bulk clear & reset
+        dom.clearCompletedBtn.addEventListener('click', clearCompletedItems);
+        dom.resetAllListBtn.addEventListener('click', resetAllItems);
+
+        // Empty state buttons
+        dom.emptySampleBtn.addEventListener('click', () => {
+          addItem('モバイルバッテリー充電', '', 'prev', 'ゆうき');
+          addItem('ウェットティッシュ・袋', '各1つ', 'prev', '');
+          addItem('飲み物・軽食', '人数分', 'today', 'ママ');
+          addItem('財布・身分証', '', 'today', 'ゆうき');
+        });
+
+        // Confirm modal buttons
+        dom.confirmCancelBtn.addEventListener('click', closeConfirm);
+        dom.confirmModal.addEventListener('click', (e) => {
+          if (e.target === dom.confirmModal) closeConfirm();
+        });
+        dom.confirmOkBtn.addEventListener('click', () => {
+          const fn = confirmCallback;
+          closeConfirm();
+          if (typeof fn === 'function') fn();
+        });
+
+        // Escape key closes topmost open modal
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            if (!dom.confirmModal.classList.contains('hidden')) {
+              closeConfirm();
+            } else if (!dom.syncSettingsModal.classList.contains('hidden')) {
+              closeSyncSettingsModal();
+            } else if (!dom.editModal.classList.contains('hidden')) {
+              closeEditModal();
+            } else if (!dom.addModal.classList.contains('hidden')) {
+              closeAddModal();
+            }
+          }
+        });
+      }
+
+      function init() {
+        try {
+          dom = collectDomRefs();
+          state.items = loadItems();
+          bindEvents();
+          renderAll();
+          connectRealtimeFirestore(false);
+        } catch (err) {
+          console.error('Initialization failed:', err);
+          showToast('初期化中にエラーが発生しました', ICONS.warn);
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init, { once: true });
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
