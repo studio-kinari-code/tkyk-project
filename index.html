@@ -50,26 +50,6 @@
       font-size: 11px;
       color: #64748b;
     }
-    .sync-badge {
-      font-size: 11px;
-      font-weight: 700;
-      padding: 3px 9px;
-      border-radius: 999px;
-      border: 1px solid #cbd5e1;
-      background: #f1f5f9;
-      color: #334155;
-      cursor: pointer;
-    }
-    .sync-badge.live {
-      background: #dcfce7;
-      border-color: #86efac;
-      color: #166534;
-    }
-    .sync-badge.err {
-      background: #fee2e2;
-      border-color: #fca5a5;
-      color: #991b1b;
-    }
     .btn-group {
       display: flex;
       gap: 6px;
@@ -294,11 +274,9 @@
           <h1>買い物・用意リスト</h1>
           <div class="sub-row">
             <span class="sub">前日用意・当日用意・担当</span>
-            <button type="button" id="syncBadgeBtn" class="sync-badge" onclick="appOpenSyncModal()">接続中...</button>
           </div>
         </div>
         <div class="btn-group">
-          <button type="button" id="viewBtn" onclick="appToggleView()">区分別</button>
           <button type="button" id="clearDoneBtn" class="btn-danger" onclick="appClearDone()">完了削除</button>
         </div>
       </div>
@@ -357,24 +335,6 @@
     </div>
   </div>
 
-  <!-- 共有リストIDの変更モーダル -->
-  <div id="syncModal" class="modal-backdrop">
-    <div class="modal-box">
-      <h2 style="margin:0;font-size:17px;">共有リストの切り替え</h2>
-      <p class="sub" style="margin:0;line-height:1.5;">
-        別のイベントやグループでリストを分けたいときは、共有リストIDを変更してください。
-      </p>
-      <div>
-        <label class="field-label" for="fbRoomIdInput">共有リストID</label>
-        <input type="text" id="fbRoomIdInput" />
-      </div>
-      <div class="modal-actions">
-        <button type="button" onclick="appCloseSyncModal()">閉じる</button>
-        <button type="button" class="btn-primary" onclick="appApplyRoomId()">このIDで接続</button>
-      </div>
-    </div>
-  </div>
-
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
     import {
@@ -386,7 +346,6 @@
       onSnapshot
     } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
-    // ここにFirebaseの接続情報を固定設定します（みんなにURLを渡すだけで自動同期されます）
     var FIREBASE_CONFIG = {
       apiKey: 'AIzaSyAp6HMCbWZvAxgXllfpD4SrA9gvPWLV1Mo',
       projectId: 'tkyk-project',
@@ -395,7 +354,6 @@
 
     var items = [];
     var filterTiming = 'ALL';
-    var viewMode = 'section';
     var searchText = '';
     var showCompleted = true;
 
@@ -415,19 +373,12 @@
       }, 2600);
     }
 
-    function updateSyncBadge(mode, label) {
-      var btn = document.getElementById('syncBadgeBtn');
-      if (!btn) return;
-      btn.textContent = label;
-      btn.className = 'sync-badge' + (mode === 'live' ? ' live' : (mode === 'err' ? ' err' : ''));
-    }
-
     function escapeHtml(s) {
       return String(s || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+        .replace(/&/g, '&')
+        .replace(/</g, '<')
+        .replace(/>/g, '>')
+        .replace(/"/g, '"');
     }
 
     function renderCard(item) {
@@ -483,24 +434,20 @@
         return;
       }
 
-      if (viewMode === 'flat') {
-        area.innerHTML = '<div class="card-list">' + filtered.map(renderCard).join('') + '</div>';
-      } else {
-        var prevItems = filtered.filter(function (i) { return i.timing === 'prev'; });
-        var todayItems = filtered.filter(function (i) { return i.timing === 'today'; });
-        var html = '';
-        if (filterTiming === 'ALL' || filterTiming === 'prev') {
-          html += '<div><div class="section-title prev-title">前日用意 (' + prevItems.length + '件)</div><div class="card-list">' +
-            (prevItems.length ? prevItems.map(renderCard).join('') : '<div class="card"><div class="line2">アイテムなし</div></div>') +
-            '</div></div>';
-        }
-        if (filterTiming === 'ALL' || filterTiming === 'today') {
-          html += '<div><div class="section-title today-title">当日用意 (' + todayItems.length + '件)</div><div class="card-list">' +
-            (todayItems.length ? todayItems.map(renderCard).join('') : '<div class="card"><div class="line2">アイテムなし</div></div>') +
-            '</div></div>';
-        }
-        area.innerHTML = html;
+      var prevItems = filtered.filter(function (i) { return i.timing === 'prev'; });
+      var todayItems = filtered.filter(function (i) { return i.timing === 'today'; });
+      var html = '';
+      if (filterTiming === 'ALL' || filterTiming === 'prev') {
+        html += '<div><div class="section-title prev-title">前日用意 (' + prevItems.length + '件)</div><div class="card-list">' +
+          (prevItems.length ? prevItems.map(renderCard).join('') : '<div class="card"><div class="line2">アイテムなし</div></div>') +
+          '</div></div>';
       }
+      if (filterTiming === 'ALL' || filterTiming === 'today') {
+        html += '<div><div class="section-title today-title">当日用意 (' + todayItems.length + '件)</div><div class="card-list">' +
+          (todayItems.length ? todayItems.map(renderCard).join('') : '<div class="card"><div class="line2">アイテムなし</div></div>') +
+          '</div></div>';
+      }
+      area.innerHTML = html;
     }
 
     function dbOrRef() {
@@ -536,17 +483,6 @@
     function connectToRoom(roomId) {
       activeRoomId = (roomId || '').trim() || 'test-list-1';
 
-      if (
-        !FIREBASE_CONFIG.apiKey ||
-        !FIREBASE_CONFIG.projectId ||
-        FIREBASE_CONFIG.apiKey.indexOf('ここにあなたの') === 0 ||
-        FIREBASE_CONFIG.projectId.indexOf('ここにあなたの') === 0
-      ) {
-        updateSyncBadge('err', '設定未入力');
-        setStatus('コード内の FIREBASE_CONFIG に apiKey と projectId を入力してください', true);
-        return;
-      }
-
       try {
         var app = initializeApp(
           { apiKey: FIREBASE_CONFIG.apiKey, projectId: FIREBASE_CONFIG.projectId },
@@ -558,7 +494,6 @@
           fbUnsub = null;
         }
 
-        updateSyncBadge('normal', '接続中...');
         fbUnsub = onSnapshot(
           dbOrRef(),
           function (snap) {
@@ -580,37 +515,18 @@
             nextList.sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
             items = nextList;
             isSyncConnected = true;
-            updateSyncBadge('live', '同期中 (' + activeRoomId + ')');
             render();
           },
           function (err) {
             isSyncConnected = false;
-            updateSyncBadge('err', '同期エラー');
             setStatus('Firestoreエラー: ' + err.message, true);
           }
         );
       } catch (err) {
         isSyncConnected = false;
-        updateSyncBadge('err', '接続失敗');
         setStatus('初期化エラー: ' + err.message, true);
       }
     }
-
-    window.appOpenSyncModal = function () {
-      document.getElementById('fbRoomIdInput').value = activeRoomId;
-      document.getElementById('syncModal').className = 'modal-backdrop open';
-    };
-
-    window.appCloseSyncModal = function () {
-      document.getElementById('syncModal').className = 'modal-backdrop';
-    };
-
-    window.appApplyRoomId = function () {
-      var nextRoom = document.getElementById('fbRoomIdInput').value.trim() || 'test-list-1';
-      window.appCloseSyncModal();
-      connectToRoom(nextRoom);
-      setStatus('共有リストID「' + activeRoomId + '」に接続しました');
-    };
 
     window.appOpenAdd = function () {
       var modal = document.getElementById('itemModal');
@@ -719,12 +635,6 @@
       document.getElementById('filterALL').className = (val === 'ALL') ? 'active' : '';
       document.getElementById('filterPrev').className = (val === 'prev') ? 'active' : '';
       document.getElementById('filterToday').className = (val === 'today') ? 'active' : '';
-      render();
-    };
-
-    window.appToggleView = function () {
-      viewMode = (viewMode === 'section') ? 'flat' : 'section';
-      document.getElementById('viewBtn').textContent = (viewMode === 'section') ? '区分別' : '一覧';
       render();
     };
 
